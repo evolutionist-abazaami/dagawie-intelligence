@@ -39,10 +39,6 @@ const SavedLocations = ({ onLocationSelect, currentLocation }: SavedLocationsPro
   const [customName, setCustomName] = useState("");
   const [user, setUser] = useState<User | null>(null);
 
-  useEffect(() => {
-    void checkUser();
-  }, [checkUser]);
-
   const checkUser = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
     setUser(user);
@@ -52,6 +48,10 @@ const SavedLocations = ({ onLocationSelect, currentLocation }: SavedLocationsPro
       setIsLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    void checkUser();
+  }, [checkUser]);
 
   const fetchLocations = async () => {
     try {

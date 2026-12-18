@@ -24,6 +24,7 @@ interface SearchQuery {
   query: string;
   created_at: string;
   results_count?: number;
+  confidence_level: number | null;
 }
 
 const Analytics = () => {

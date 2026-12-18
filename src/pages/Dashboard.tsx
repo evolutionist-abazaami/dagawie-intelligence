@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
 import type { User } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -9,30 +10,8 @@ import { Download, FileText, Search, MapPin, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 
-type AnalysisResult = {
-  id: string;
-  event_type: string;
-  region: string;
-  start_date: string;
-  end_date: string;
-  change_percent: number | null;
-  summary: string | null;
-  created_at: string;
-  area_analyzed: string | null;
-  coordinates: {
-    lat: number;
-    lng: number;
-  };
-};
-
-type SearchQuery = {
-  id: string;
-  query: string;
-  ai_interpretation: string | null;
-  confidence_level: number | null;
-  results: unknown[];
-  created_at: string;
-};
+type AnalysisResult = Database["public"]["Tables"]["analysis_results"]["Row"];
+type SearchQuery = Database["public"]["Tables"]["search_queries"]["Row"];
 
 const Dashboard = () => {
   const navigate = useNavigate();

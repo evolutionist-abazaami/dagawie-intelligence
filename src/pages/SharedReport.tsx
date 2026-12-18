@@ -5,18 +5,62 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, MapPin, Calendar, TrendingUp, TrendingDown, Minus, ArrowLeft, Download, AlertTriangle, CheckCircle, Info } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import type { Database, Json } from "@/integrations/supabase/types";
 import { ComparisonChart } from "@/components/charts/ComparisonChart";
 import jsPDF from "jspdf";
 
-interface SharedReport {
-  id: string;
-  title: string;
-  event_type: string;
-  region: string;
-  change_percent: number;
-  summary: string;
-  created_at: string;
-  // Add other fields as needed
+interface SharedReportData {
+  period1: { range: string; changePercent: number; area: string; summary: string };
+  period2: { range: string; changePercent: number; area: string; summary: string };
+  comparison: { trend: string; difference: string; insight: string };
+  chartData?: Array<{ name: string; before: number; after: number }>;
+}
+
+type SharedReport = Omit<Database["public"]["Tables"]["shared_reports"]["Row"], "report_data"> & {
+  report_data: SharedReportData;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseSharedReportData(value: Json): SharedReportData | null {
+  if (!isRecord(value)) return null;
+  const { period1, period2, comparison, chartData } = value;
+  const isPeriod = (period: unknown): period is SharedReportData["period1"] =>
+    isRecord(period)
+    && typeof period.range === "string"
+    && typeof period.changePercent === "number"
+    && typeof period.area === "string"
+    && typeof period.summary === "string";
+  if (!isPeriod(period1) || !isPeriod(period2) || !isRecord(comparison)) return null;
+  if (typeof comparison.trend !== "string"
+    || typeof comparison.difference !== "string"
+    || typeof comparison.insight !== "string") return null;
+
+  let parsedChartData: SharedReportData["chartData"];
+  if (chartData !== undefined) {
+    if (!Array.isArray(chartData)) return null;
+    parsedChartData = [];
+    for (const point of chartData) {
+      if (!isRecord(point)
+        || typeof point.name !== "string"
+        || typeof point.before !== "number"
+        || typeof point.after !== "number") return null;
+      parsedChartData.push({ name: point.name, before: point.before, after: point.after });
+    }
+  }
+
+  return {
+    period1,
+    period2,
+    comparison: {
+      trend: comparison.trend,
+      difference: comparison.difference,
+      insight: comparison.insight,
+    },
+    chartData: parsedChartData,
+  };
 }
 
 const SharedReport = () => {
@@ -47,10 +91,16 @@ const SharedReport = () => {
           return;
         }
 
+        const reportData = parseSharedReportData(data.report_data);
+        if (!reportData) {
+          setError("This report contains invalid or unsupported data.");
+          return;
+        }
+
         // Increment view count using secure RPC function
         await supabase.rpc("increment_shared_report_view", { p_share_id: shareId });
 
-        setReport(data);
+        setReport({ ...data, report_data: reportData });
       } catch (err) {
         console.error("Error fetching report:", err);
         setError("Failed to load report");

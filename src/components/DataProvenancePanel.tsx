@@ -1,190 +1,131 @@
+import { AlertTriangle, ExternalLink } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { AlertTriangle, Database, Brain, ChevronDown, Info, ShieldCheck } from "lucide-react";
-
-interface AnalysisResults {
-  analysisConfidence?: number;
-  dataSources?: string[];
-  cloudCoverage?: {
-    percentage: number;
-  };
-  dataQuality?: {
-    overall_score: number;
-  };
-}
+import type { SatelliteAnalysisResult, SatelliteSceneResult } from "@/lib/satellite-analysis";
 
 interface DataProvenancePanelProps {
-  results: AnalysisResults;
-  eventType: string;
+  results: SatelliteAnalysisResult;
 }
 
-const DataProvenancePanel = ({ results, eventType }: DataProvenancePanelProps) => {
-  const confidence = results?.analysisConfidence || 0;
-  const dataSources = results?.dataSources || [];
-  const cloudCoverage = results?.cloudCoverage?.percentage || 0;
-  const dataQuality = results?.dataQuality?.overall_score || 0;
+function SceneSource({ label, scene }: { label: string; scene: SatelliteSceneResult }) {
+  const sourceUrl = scene.item_url?.startsWith("https://") ? scene.item_url : null;
+  const licenseUrl = scene.metadata.license_url?.startsWith("https://")
+    ? scene.metadata.license_url
+    : null;
+  const collectionUrl = scene.metadata.collection_url?.startsWith("https://")
+    ? scene.metadata.collection_url
+    : null;
 
   return (
-    <div className="space-y-3">
-      {/* Authenticity Disclaimer */}
-      <Card className="p-3 border-amber-500/30 bg-amber-500/5">
-        <div className="flex items-start gap-2">
-          <AlertTriangle className="h-4 w-4 text-amber-500 mt-0.5 flex-shrink-0" />
-          <div className="text-xs space-y-1">
-            <p className="font-medium text-amber-600 dark:text-amber-400">Data Authenticity Notice</p>
-            <p className="text-muted-foreground leading-relaxed">
-              Analysis percentages are AI-estimated based on spectral index calculations from Landsat 8/9 OLI imagery. 
-              Values represent modeled approximations, not ground-truth measurements. For critical decisions, 
-              cross-validate with in-situ field data and official government reports.
-            </p>
-          </div>
-        </div>
-      </Card>
-
-      {/* Data Sources */}
-      <Collapsible>
-        <CollapsibleTrigger className="flex items-center justify-between w-full p-3 bg-muted/30 rounded-lg hover:bg-muted/50 transition-colors">
-          <div className="flex items-center gap-2">
-            <Database className="h-4 w-4 text-primary" />
-            <span className="text-sm font-medium">Data Sources & Methodology</span>
-          </div>
-          <ChevronDown className="h-4 w-4 text-muted-foreground" />
-        </CollapsibleTrigger>
-        <CollapsibleContent className="mt-2 space-y-2">
-          <Card className="p-3 space-y-3">
-            <div>
-              <p className="text-xs font-medium text-muted-foreground mb-1">Primary Data Sources</p>
-              <div className="flex flex-wrap gap-1">
-                {dataSources.length > 0 ? dataSources.map((src: string, i: number) => (
-                  <Badge key={i} variant="outline" className="text-xs">{src}</Badge>
-                )) : (
-                  <>
-                    <Badge variant="outline" className="text-xs">Landsat 8 OLI</Badge>
-                    <Badge variant="outline" className="text-xs">Landsat 9 OLI</Badge>
-                  </>
-                )}
-                <Badge variant="outline" className="text-xs">Open-Meteo API</Badge>
-                <Badge variant="outline" className="text-xs">Google Gemini AI</Badge>
-              </div>
-            </div>
-
-            <div>
-              <p className="text-xs font-medium text-muted-foreground mb-1">Analysis Pipeline</p>
-              <ol className="text-xs text-muted-foreground space-y-1 list-decimal list-inside">
-                <li>Satellite imagery acquisition (Landsat 8/9, 30m resolution)</li>
-                <li>Atmospheric correction & cloud masking (QA band)</li>
-                <li>Spectral index computation (NDVI, NDWI, NBR, NDBI)</li>
-                <li>AI-powered change detection & interpretation (Gemini 2.5 Flash)</li>
-                <li>Statistical aggregation & confidence scoring</li>
-              </ol>
-            </div>
-
-            <div>
-              <p className="text-xs font-medium text-muted-foreground mb-1">Quality Metrics</p>
-              <div className="grid grid-cols-3 gap-2">
-                <div className="text-center p-2 bg-muted/30 rounded">
-                  <p className="text-xs text-muted-foreground">Confidence</p>
-                  <p className={`text-sm font-bold ${confidence >= 80 ? 'text-green-500' : confidence >= 60 ? 'text-amber-500' : 'text-destructive'}`}>
-                    {confidence}%
-                  </p>
-                </div>
-                <div className="text-center p-2 bg-muted/30 rounded">
-                  <p className="text-xs text-muted-foreground">Cloud Cover</p>
-                  <p className={`text-sm font-bold ${cloudCoverage <= 20 ? 'text-green-500' : cloudCoverage <= 50 ? 'text-amber-500' : 'text-destructive'}`}>
-                    {cloudCoverage}%
-                  </p>
-                </div>
-                <div className="text-center p-2 bg-muted/30 rounded">
-                  <p className="text-xs text-muted-foreground">Data Quality</p>
-                  <p className={`text-sm font-bold ${dataQuality >= 80 ? 'text-green-500' : dataQuality >= 60 ? 'text-amber-500' : 'text-destructive'}`}>
-                    {dataQuality}%
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="p-2 bg-primary/5 rounded text-xs text-muted-foreground">
-              <div className="flex items-center gap-1 mb-1">
-                <Info className="h-3 w-3" />
-                <span className="font-medium">Limitations</span>
-              </div>
-              <ul className="list-disc list-inside space-y-0.5">
-                <li>30m spatial resolution may miss small-scale changes</li>
-                <li>Cloud cover can obscure observations in certain periods</li>
-                <li>AI interpretations are probabilistic, not deterministic</li>
-                <li>Temporal gaps between satellite passes (16-day revisit)</li>
-              </ul>
-            </div>
-          </Card>
-        </CollapsibleContent>
-      </Collapsible>
-
-      {/* Model Explainability */}
-      <Collapsible>
-        <CollapsibleTrigger className="flex items-center justify-between w-full p-3 bg-muted/30 rounded-lg hover:bg-muted/50 transition-colors">
-          <div className="flex items-center gap-2">
-            <Brain className="h-4 w-4 text-primary" />
-            <span className="text-sm font-medium">How the Model Works</span>
-          </div>
-          <ChevronDown className="h-4 w-4 text-muted-foreground" />
-        </CollapsibleTrigger>
-        <CollapsibleContent className="mt-2">
-          <Card className="p-3 space-y-3">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">1</div>
-                <div>
-                  <p className="text-xs font-medium">Data Ingestion</p>
-                  <p className="text-[10px] text-muted-foreground">Landsat multispectral bands (B2-B7) are fetched for the selected region and time period</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">2</div>
-                <div>
-                  <p className="text-xs font-medium">Spectral Analysis</p>
-                  <p className="text-[10px] text-muted-foreground">
-                    {eventType === 'deforestation' || eventType === 'vegetation_loss' 
-                      ? 'NDVI (NIR-Red)/(NIR+Red) measures vegetation health. Values <0.2 indicate bare soil; >0.6 indicates dense vegetation.'
-                      : eventType === 'flood' || eventType === 'water_scarcity'
-                      ? 'NDWI (Green-NIR)/(Green+NIR) detects water bodies. Positive values indicate water presence.'
-                      : eventType === 'wildfire' || eventType === 'bushfire'
-                      ? 'NBR (NIR-SWIR2)/(NIR+SWIR2) assesses burn severity. Lower values indicate more severe burns.'
-                      : 'Multiple spectral indices (NDVI, NDWI, NBR, NDBI) are computed for comprehensive environmental assessment.'}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">3</div>
-                <div>
-                  <p className="text-xs font-medium">AI Interpretation</p>
-                  <p className="text-[10px] text-muted-foreground">Google Gemini 2.5 Flash analyzes spectral data patterns, compares temporal changes, and generates human-readable assessments with confidence scores</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">4</div>
-                <div>
-                  <p className="text-xs font-medium">Change Detection</p>
-                  <p className="text-[10px] text-muted-foreground">Image differencing between start and end dates quantifies change magnitude. Post-classification comparison identifies transition types.</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="p-2 bg-muted/30 rounded">
-              <div className="flex items-center gap-1 mb-1">
-                <ShieldCheck className="h-3 w-3 text-primary" />
-                <span className="text-xs font-medium">Validation Approach</span>
-              </div>
-              <p className="text-[10px] text-muted-foreground">
-                Results include confidence intervals and are cross-referenced against known environmental baselines. 
-                For peer-reviewed accuracy, compare with USGS Earth Explorer data or ESA Copernicus products.
-              </p>
-            </div>
-          </Card>
-        </CollapsibleContent>
-      </Collapsible>
+    <div className="space-y-1">
+      <p className="font-medium">{label}</p>
+      <p>{scene.catalog} / {scene.collection ?? "collection not reported"}</p>
+      <p className="break-all text-muted-foreground">Scene: {scene.scene_id}</p>
+      <p className="text-muted-foreground">
+        Platform: {scene.metadata.platform ?? "not reported"}
+        {scene.metadata.instruments.length > 0 && ` · Instrument: ${scene.metadata.instruments.join(", ")}`}
+      </p>
+      {(scene.metadata.product_type || scene.metadata.processing_level || scene.metadata.processing_baseline) && (
+        <p className="text-muted-foreground">
+          Product: {scene.metadata.product_type ?? scene.metadata.processing_level ?? "not reported"}
+          {scene.metadata.processing_baseline && ` · Baseline ${scene.metadata.processing_baseline}`}
+        </p>
+      )}
+      {(scene.metadata.tile_id || scene.metadata.wrs_path != null || scene.metadata.wrs_row != null) && (
+        <p className="text-muted-foreground">
+          {scene.metadata.tile_id ? `Tile ${scene.metadata.tile_id}` : ""}
+          {scene.metadata.wrs_path != null && ` · WRS path ${scene.metadata.wrs_path}`}
+          {scene.metadata.wrs_row != null && ` / row ${scene.metadata.wrs_row}`}
+        </p>
+      )}
+      {(scene.metadata.relative_orbit != null || scene.metadata.orbit_state || scene.metadata.absolute_orbit != null) && (
+        <p className="text-muted-foreground">
+          Orbit: {scene.metadata.relative_orbit ?? scene.metadata.absolute_orbit ?? "not reported"}
+          {scene.metadata.orbit_state && ` · ${scene.metadata.orbit_state}`}
+        </p>
+      )}
+      <p className="text-muted-foreground">
+        Sun elevation: {scene.metadata.sun_elevation_deg == null
+          ? "not reported"
+          : `${scene.metadata.sun_elevation_deg.toFixed(1)}°`}
+        {scene.metadata.sun_azimuth_deg != null
+          && ` · azimuth ${scene.metadata.sun_azimuth_deg.toFixed(1)}°`}
+      </p>
+      {scene.metadata.projection_epsg != null && (
+        <p className="text-muted-foreground">Projection: EPSG:{scene.metadata.projection_epsg}</p>
+      )}
+      {scene.metadata.scene_bbox && (
+        <p className="text-muted-foreground">
+          Scene footprint (WGS84): {scene.metadata.scene_bbox.map((coordinate) => coordinate.toFixed(3)).join(", ")}
+        </p>
+      )}
+      {scene.metadata.record_updated_at && (
+        <p className="text-muted-foreground">Catalog record updated: {scene.metadata.record_updated_at}</p>
+      )}
+      <div>
+        <p className="text-muted-foreground">Input bands:</p>
+        <p className="text-muted-foreground">
+          {scene.metadata.assets_used.map((asset) =>
+            `${asset.key}${asset.gsd_m ? ` (${asset.gsd_m} m)` : ""}`
+          ).join(", ")}
+        </p>
+      </div>
+      {sourceUrl && (
+        <a
+          href={sourceUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline"
+        >
+          View STAC record <ExternalLink className="h-3 w-3" />
+        </a>
+      )}
+      {collectionUrl && (
+        <a
+          href={collectionUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline"
+        >
+          View collection details <ExternalLink className="h-3 w-3" />
+        </a>
+      )}
+      {licenseUrl && (
+        <a
+          href={licenseUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline"
+        >
+          Data license <ExternalLink className="h-3 w-3" />
+        </a>
+      )}
+      {scene.metadata.license && (
+        <p className="text-muted-foreground">License identifier: {scene.metadata.license}</p>
+      )}
     </div>
   );
-};
+}
+
+const DataProvenancePanel = ({ results }: DataProvenancePanelProps) => (
+  <Card className="p-3 border-amber-500/30 bg-amber-500/5" role="note">
+    <div className="flex items-start gap-2">
+      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+      <div className="space-y-2 text-xs">
+        <p className="font-medium text-amber-700 dark:text-amber-400">
+          Open satellite data, measured index statistics
+        </p>
+        <p className="leading-relaxed text-muted-foreground">
+          Two cloud-masked surface-reflectance scenes were processed using {results.processing.method}.
+          Catalog cloud-cover values describe the full scene, not only this analysis area. Results are
+          descriptive and require local validation before operational decisions.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <SceneSource label="Earlier acquisition" scene={results.baseline} />
+          <SceneSource label="Later acquisition" scene={results.comparison} />
+        </div>
+      </div>
+    </div>
+  </Card>
+);
 
 export default DataProvenancePanel;

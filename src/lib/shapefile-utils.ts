@@ -18,6 +18,30 @@ export interface ShapefileImportResult {
   crs?: string;
 }
 
+function collectPositions(value: unknown, positions: [number, number][]): void {
+  if (!Array.isArray(value)) return;
+  if (value.length >= 2 && typeof value[0] === "number" && typeof value[1] === "number") {
+    if (Number.isFinite(value[0]) && Number.isFinite(value[1])) {
+      positions.push([value[0], value[1]]);
+    }
+    return;
+  }
+  value.forEach((child) => collectPositions(child, positions));
+}
+
+function getPropertyString(
+  properties: Record<string, unknown>,
+  keys: string[],
+  fallback: string,
+): string {
+  for (const key of keys) {
+    const value = properties[key];
+    if (typeof value === "string" && value.trim()) return value;
+    if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  }
+  return fallback;
+}
+
 /**
  * Parse a shapefile from ArrayBuffer
  */
@@ -39,41 +63,24 @@ export async function parseShapefile(
       const feature = result.value;
       
       if (feature && feature.geometry) {
-        let lat: number, lng: number;
-        
-        // Extract centroid based on geometry type
-        switch (feature.geometry.type) {
-          case 'Point': {
-            lng = feature.geometry.coordinates[0];
-            lat = feature.geometry.coordinates[1];
-            break;
-          }
-          case 'Polygon':
-          case 'MultiPolygon': {
-            // Calculate centroid
-            const coords = feature.geometry.type === 'Polygon'
-              ? feature.geometry.coordinates[0]
-              : feature.geometry.coordinates[0][0];
-            const centroid = calculateCentroid(coords as [number, number][]);
-            lng = centroid[0];
-            lat = centroid[1];
-            break;
-          }
-          case 'LineString':
-          case 'MultiLineString': {
-            // Use midpoint of line
-            const lineCoords = feature.geometry.type === 'LineString'
-              ? feature.geometry.coordinates
-              : feature.geometry.coordinates[0];
-            const midIndex = Math.floor(lineCoords.length / 2);
-            lng = lineCoords[midIndex][0];
-            lat = lineCoords[midIndex][1];
-            break;
-          }
-          default:
-            result = await source.read();
-            continue;
+        const supportedTypes = ["Point", "Polygon", "MultiPolygon", "LineString", "MultiLineString"];
+        if (!supportedTypes.includes(feature.geometry.type)) {
+          result = await source.read();
+          continue;
         }
+        const positions: [number, number][] = [];
+        collectPositions(feature.geometry.coordinates, positions);
+        if (positions.length === 0) {
+          result = await source.read();
+          continue;
+        }
+
+        const representativePosition = feature.geometry.type === "Point"
+          || feature.geometry.type === "LineString"
+          || feature.geometry.type === "MultiLineString"
+          ? positions[Math.floor(positions.length / 2)]
+          : calculateCentroid(positions);
+        const [lng, lat] = representativePosition;
 
         // Update bounds
         minLat = Math.min(minLat, lat);
@@ -82,19 +89,24 @@ export async function parseShapefile(
         maxLng = Math.max(maxLng, lng);
 
         // Extract properties
-        const props = feature.properties || {};
+        const rawProperties = feature.properties;
+        const props: Record<string, unknown> = rawProperties
+          && typeof rawProperties === "object"
+          && !Array.isArray(rawProperties)
+          ? Object.fromEntries(Object.entries(rawProperties))
+          : {};
         properties.push(props);
 
         // Create AnalysisFeature
         features.push({
           id: `shp_${index}_${Date.now()}`,
-          name: props.name || props.NAME || props.Name || `Feature ${index + 1}`,
+          name: getPropertyString(props, ["name", "NAME", "Name"], `Feature ${index + 1}`),
           coordinates: { lat, lng },
           eventType: detectEventType(props),
           changePercent: extractChangePercent(props),
           startDate: extractDate(props, 'start') || new Date().toISOString().split('T')[0],
           endDate: extractDate(props, 'end') || new Date().toISOString().split('T')[0],
-          summary: props.summary || props.SUMMARY || props.description || props.DESCRIPTION || '',
+          summary: getPropertyString(props, ["summary", "SUMMARY", "description", "DESCRIPTION"], ""),
           areaAnalyzed: extractArea(props),
           createdAt: new Date().toISOString(),
         });
@@ -120,7 +132,10 @@ export async function parseShapefile(
  */
 function calculateCentroid(coords: [number, number][]): [number, number] {
   let sumLng = 0, sumLat = 0;
-  const n = coords.length - 1; // Exclude closing point
+  const isClosed = coords.length > 1
+    && coords[0][0] === coords[coords.length - 1][0]
+    && coords[0][1] === coords[coords.length - 1][1];
+  const n = isClosed ? coords.length - 1 : coords.length;
   
   for (let i = 0; i < n; i++) {
     sumLng += coords[i][0];
@@ -181,7 +196,9 @@ function extractDate(props: Record<string, unknown>, type: 'start' | 'end'): str
   
   for (const field of fields) {
     if (props[field]) {
-      const date = new Date(props[field]);
+      const value = props[field];
+      if (typeof value !== "string" && typeof value !== "number" && !(value instanceof Date)) continue;
+      const date = new Date(value);
       if (!isNaN(date.getTime())) {
         return date.toISOString().split('T')[0];
       }

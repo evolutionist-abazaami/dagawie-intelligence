@@ -10,12 +10,57 @@ import { parseShapefile, readFileAsArrayBuffer, ShapefileImportResult } from "@/
 import { AnalysisFeature } from "@/lib/gis-export";
 
 interface GeoJSONFeature {
-  type: string;
+  type: "Feature";
   geometry: {
     type: string;
-    coordinates: number[] | number[][] | number[][][] | number[][][][];
-  };
-  properties?: Record<string, unknown>;
+    coordinates?: unknown;
+  } | null;
+  properties?: Record<string, unknown> | null;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isGeoJSONFeature(value: unknown): value is GeoJSONFeature {
+  return isRecord(value)
+    && value.type === "Feature"
+    && (value.geometry === null
+      || (isRecord(value.geometry) && typeof value.geometry.type === "string"))
+    && (value.properties === undefined || value.properties === null || isRecord(value.properties));
+}
+
+function collectPositions(value: unknown, positions: [number, number][]): void {
+  if (!Array.isArray(value)) return;
+  if (value.length >= 2 && typeof value[0] === "number" && typeof value[1] === "number") {
+    if (Number.isFinite(value[0]) && Number.isFinite(value[1])) {
+      positions.push([value[0], value[1]]);
+    }
+    return;
+  }
+  value.forEach((child) => collectPositions(child, positions));
+}
+
+function propertyString(
+  properties: Record<string, unknown>,
+  keys: string[],
+  fallback: string,
+): string {
+  for (const key of keys) {
+    const value = properties[key];
+    if (typeof value === "string" && value.trim()) return value;
+    if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  }
+  return fallback;
+}
+
+function propertyNumber(properties: Record<string, unknown>, keys: string[]): number | undefined {
+  for (const key of keys) {
+    const value = properties[key];
+    const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return undefined;
 }
 
 interface ShapefileImportProps {
@@ -62,60 +107,61 @@ const ShapefileImport = ({ onImport }: ShapefileImportProps) => {
       if (geoJsonFile) {
         setProgress(30);
         const text = await geoJsonFile.text();
-        const geoJSON = JSON.parse(text);
+        const parsed: unknown = JSON.parse(text);
+        const geoJSON = isRecord(parsed) ? parsed : null;
+        const geoFeatures: GeoJSONFeature[] = geoJSON?.type === "FeatureCollection"
+          && Array.isArray(geoJSON.features)
+          ? geoJSON.features.filter(isGeoJSONFeature)
+          : isGeoJSONFeature(parsed)
+            ? [parsed]
+            : [];
+        if (geoFeatures.length === 0) {
+          throw new Error("The file does not contain any valid GeoJSON features.");
+        }
         
         setProgress(60);
         const features: AnalysisFeature[] = [];
         let minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
-        
-        const geoFeatures = geoJSON.features || [geoJSON];
-        
-        geoFeatures.forEach((feature: GeoJSONFeature, index: number) => {
-          if (feature.geometry) {
-            let lat = 0, lng = 0;
-            
-            if (feature.geometry.type === 'Point') {
-              lng = feature.geometry.coordinates[0];
-              lat = feature.geometry.coordinates[1];
-            } else if (feature.geometry.coordinates) {
-              // Get centroid for polygons/lines
-              const flatCoords = JSON.stringify(feature.geometry.coordinates);
-              const numbers = flatCoords.match(/-?\d+\.?\d*/g)?.map(Number) || [];
-              if (numbers.length >= 2) {
-                const lngs = numbers.filter((_, i) => i % 2 === 0);
-                const lats = numbers.filter((_, i) => i % 2 === 1);
-                lng = lngs.reduce((a, b) => a + b, 0) / lngs.length;
-                lat = lats.reduce((a, b) => a + b, 0) / lats.length;
-              }
-            }
 
-            if (lat && lng) {
-              minLat = Math.min(minLat, lat);
-              maxLat = Math.max(maxLat, lat);
-              minLng = Math.min(minLng, lng);
-              maxLng = Math.max(maxLng, lng);
+        geoFeatures.forEach((feature, index) => {
+          if (!feature.geometry?.coordinates) return;
+          const positions: [number, number][] = [];
+          collectPositions(feature.geometry.coordinates, positions);
+          if (positions.length === 0) return;
 
-              const props = feature.properties || {};
-              features.push({
-                id: `geo_${index}_${Date.now()}`,
-                name: props.name || props.NAME || `Feature ${index + 1}`,
-                coordinates: { lat, lng },
-                eventType: props.event_type || props.type || 'environmental_change',
-                changePercent: props.change_percent,
-                startDate: props.start_date || new Date().toISOString().split('T')[0],
-                endDate: props.end_date || new Date().toISOString().split('T')[0],
-                summary: props.summary || props.description,
-                areaAnalyzed: props.area,
-                createdAt: new Date().toISOString(),
-              });
-            }
-          }
+          const lng = positions.reduce((sum, position) => sum + position[0], 0) / positions.length;
+          const lat = positions.reduce((sum, position) => sum + position[1], 0) / positions.length;
+          positions.forEach(([positionLng, positionLat]) => {
+            minLat = Math.min(minLat, positionLat);
+            maxLat = Math.max(maxLat, positionLat);
+            minLng = Math.min(minLng, positionLng);
+            maxLng = Math.max(maxLng, positionLng);
+          });
+
+          const props = feature.properties || {};
+          const today = new Date().toISOString().split("T")[0];
+          features.push({
+            id: `geo_${index}_${Date.now()}`,
+            name: propertyString(props, ["name", "NAME"], `Feature ${index + 1}`),
+            coordinates: { lat, lng },
+            eventType: propertyString(props, ["event_type", "type"], "environmental_change"),
+            changePercent: propertyNumber(props, ["change_percent", "changePercent"]),
+            startDate: propertyString(props, ["start_date"], today),
+            endDate: propertyString(props, ["end_date"], today),
+            summary: propertyString(props, ["summary", "description"], ""),
+            areaAnalyzed: propertyString(props, ["area", "area_analyzed"], ""),
+            createdAt: new Date().toISOString(),
+          });
         });
+
+        if (features.length === 0) {
+          throw new Error("No features with valid coordinates were found in the GeoJSON file.");
+        }
 
         setProgress(100);
         const result: ShapefileImportResult = {
           features,
-          properties: geoFeatures.map((f: GeoJSONFeature) => f.properties || {}),
+          properties: geoFeatures.map((f) => f.properties || {}),
           bounds: { minLat, maxLat, minLng, maxLng },
         };
         

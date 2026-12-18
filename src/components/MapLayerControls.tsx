@@ -8,7 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
-import { Layers, Mountain, Thermometer, CloudRain, TreePine, X, Satellite, Map, Building, Eye } from "lucide-react";
+import { Mountain, X, Satellite, Map, Building, Eye } from "lucide-react";
 import { HeatmapLayerType } from "./MapLibreMap";
 
 export type BaseMapType = "satellite" | "aerial" | "streets" | "terrain";
@@ -39,10 +39,7 @@ const MapLayerControls = ({
   onToggleLabels,
 }: MapLayerControlsProps) => {
   const heatmapLayers = [
-    { value: "vegetation" as const, label: "Vegetation Density", icon: TreePine, color: "text-green-500" },
-    { value: "temperature" as const, label: "Temperature", icon: Thermometer, color: "text-red-500" },
-    { value: "rainfall" as const, label: "Rainfall", icon: CloudRain, color: "text-blue-500" },
-    { value: "none" as const, label: "No Heatmap", icon: X, color: "text-muted-foreground" },
+    { value: "none" as const, label: "No data layer connected", icon: X, color: "text-muted-foreground" },
   ];
 
   const baseMaps = [
@@ -126,7 +123,7 @@ const MapLayerControls = ({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
-            <DropdownMenuLabel>Environmental Data</DropdownMenuLabel>
+            <DropdownMenuLabel>Environmental data layers</DropdownMenuLabel>
             <DropdownMenuSeparator />
             {heatmapLayers.map((layer) => (
               <DropdownMenuItem

@@ -1,4 +1,4 @@
-import { Component, ReactNode, useEffect, useState } from "react";
+import { Component, lazy, ReactNode, Suspense, useEffect, useState } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -9,17 +9,18 @@ import Navigation from "./components/Navigation";
 import AppShell from "./components/AppShell";
 import AIAssistant from "./components/AIAssistant";
 import DemoRecorder from "./components/DemoRecorder";
-import Home from "./pages/Home";
-import DagaWitness from "./pages/DagaWitness";
-import DagaSearch from "./pages/DagaSearch";
-import Dashboard from "./pages/Dashboard";
-import Analytics from "./pages/Analytics";
-import Auth from "./pages/Auth";
-import EarlyWarning from "./pages/EarlyWarning";
-import SharedReport from "./pages/SharedReport";
-import NotFound from "./pages/NotFound";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+
+const Home = lazy(() => import("./pages/Home"));
+const DagaWitness = lazy(() => import("./pages/DagaWitness"));
+const DagaSearch = lazy(() => import("./pages/DagaSearch"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Analytics = lazy(() => import("./pages/Analytics"));
+const Auth = lazy(() => import("./pages/Auth"));
+const EarlyWarning = lazy(() => import("./pages/EarlyWarning"));
+const SharedReport = lazy(() => import("./pages/SharedReport"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { error?: Error }> {
   constructor(props: { children: ReactNode }) {
@@ -125,17 +126,23 @@ const App = () => (
         <Toaster />
         <Sonner />
         <BrowserRouter>
-          <Routes>
-            <Route path="/shared/:shareId" element={<SharedReport />} />
-            <Route path="/" element={<RootRoute />} />
-            <Route path="/auth" element={<Auth />} />
-            <Route path="/dagawitness" element={<AppShell><DagaWitness /></AppShell>} />
-            <Route path="/dagasearch" element={<AppShell><DagaSearch /></AppShell>} />
-            <Route path="/dashboard" element={<AppShell><Dashboard /></AppShell>} />
-            <Route path="/analytics" element={<AppShell><Analytics /></AppShell>} />
-            <Route path="/early-warning" element={<AppShell><EarlyWarning /></AppShell>} />
-            <Route path="*" element={<AppShell><NotFound /></AppShell>} />
-          </Routes>
+          <Suspense fallback={(
+            <div className="flex min-h-screen items-center justify-center bg-background">
+              <Loader2 className="h-7 w-7 animate-spin text-primary" />
+            </div>
+          )}>
+            <Routes>
+              <Route path="/shared/:shareId" element={<SharedReport />} />
+              <Route path="/" element={<RootRoute />} />
+              <Route path="/auth" element={<Auth />} />
+              <Route path="/dagawitness" element={<AppShell><DagaWitness /></AppShell>} />
+              <Route path="/dagasearch" element={<AppShell><DagaSearch /></AppShell>} />
+              <Route path="/dashboard" element={<AppShell><Dashboard /></AppShell>} />
+              <Route path="/analytics" element={<AppShell><Analytics /></AppShell>} />
+              <Route path="/early-warning" element={<AppShell><EarlyWarning /></AppShell>} />
+              <Route path="*" element={<AppShell><NotFound /></AppShell>} />
+            </Routes>
+          </Suspense>
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>

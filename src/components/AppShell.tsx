@@ -17,7 +17,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import dagawieLogo from "@/assets/dagawie-logo.png";
 import LocationSearch from "@/components/LocationSearch";
 import { cn } from "@/lib/utils";
 import AIAssistant from "@/components/AIAssistant";
@@ -46,7 +45,7 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
       )}
     >
       <div className="flex h-12 flex-shrink-0 items-center gap-2.5 overflow-hidden border-b border-gray-200 px-4 dark:border-white/10 max-md:justify-center max-md:px-2">
-        <img src={dagawieLogo} alt="Dagawie Intelligence" className="h-7 w-7 flex-shrink-0 rounded-full" />
+        <img src="/dagawie-logo.jpg" alt="Dagawie Intelligence" className="h-7 w-7 flex-shrink-0 rounded-full" />
         <span className={cn("whitespace-nowrap text-[14px] font-semibold text-gray-900 dark:text-white", collapsed && "hidden")}>
           Dagawie Intelligence
         </span>
@@ -84,7 +83,7 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
           <div className="mb-3 rounded-md bg-gray-50 p-3 dark:bg-white/[0.03] max-md:hidden">
             <p className="text-[11px] font-medium text-gray-700 dark:text-slate-300">Dagawie Intelligence</p>
             <p className="mt-1 text-[10px] leading-relaxed text-gray-500 dark:text-slate-500">
-              Environmental monitoring and satellite analysis for Africa
+              On-demand satellite comparisons (service setup required), AI-assisted search, and manually refreshed weather monitoring
             </p>
           </div>
         )}

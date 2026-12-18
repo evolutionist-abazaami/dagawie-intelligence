@@ -8,7 +8,6 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { Satellite, Loader2, ArrowLeft, Mail } from "lucide-react";
-import dagawieLogo from "@/assets/dagawie-logo.png";
 
 
 const Auth = () => {
@@ -233,10 +232,10 @@ const Auth = () => {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-background to-primary/5 p-4">
       <Card className="w-full max-w-md p-8 shadow-elevated">
         <div className="flex flex-col items-center mb-8">
-          <img src={dagawieLogo} alt="Dagawie Intelligence" className="h-16 w-16 mb-4" />
+          <img src="/dagawie-logo.jpg" alt="Dagawie Intelligence" className="h-16 w-16 mb-4" />
           <h1 className="text-3xl font-bold text-center mb-2">Welcome to Dagawie Intelligence</h1>
           <p className="text-muted-foreground text-center">
-            AI-powered satellite analysis for Africa
+            Geospatial intelligence prototype with on-demand satellite comparisons (service setup required), AI-assisted search, and manually refreshed weather data
           </p>
         </div>
 

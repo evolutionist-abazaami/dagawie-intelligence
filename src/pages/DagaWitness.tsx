@@ -11,12 +11,7 @@ import SavedLocations from "@/components/SavedLocations";
 import ComparisonMode from "@/components/ComparisonMode";
 import TimeLapseAnimation from "@/components/TimeLapseAnimation";
 import GISExportButton from "@/components/GISExportButton";
-import MultiEventSelector from "@/components/MultiEventSelector";
 import ShapefileImport from "@/components/ShapefileImport";
-import CloudCoverageDisplay from "@/components/CloudCoverageDisplay";
-import ClassificationControls, { ClassificationType } from "@/components/ClassificationControls";
-import ClassificationResults from "@/components/ClassificationResults";
-import SpectralIndicesDisplay from "@/components/SpectralIndicesDisplay";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -24,13 +19,19 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Play, AlertTriangle, Loader2, MousePointer, Upload, ChevronDown, Star, GitCompare, Clock, Layers, FileType, Satellite } from "lucide-react";
+import { Play, AlertTriangle, Loader2, MousePointer, Upload, ChevronDown, Star, GitCompare, Clock, FileType, Satellite } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 import { AnalysisFeature } from "@/lib/gis-export";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  ANALYSIS_FOCUS_OPTIONS,
+  AnalysisFocus,
+  createAnalysisGeometry,
+  isSatelliteAnalysisResult,
+  SatelliteAnalysisResult,
+} from "@/lib/satellite-analysis";
 
 interface MapMarker {
   lat: number;
@@ -46,124 +47,25 @@ interface MapPolygon {
   fillOpacity: number;
 }
 
-interface MultiEvent {
-  event_type: string;
-  severity: 'low' | 'medium' | 'high' | 'critical' | string;
-  change_percent: number;
+function getAnalysisAreaPolygon(location: { lat: number; lng: number; name: string }): MapPolygon[] {
+  const geometry = createAnalysisGeometry([], location);
+  if (!geometry) return [];
+  return [{
+    coordinates: geometry.coordinates[0],
+    label: "2 km analysis area",
+    color: "#0891b2",
+    fillOpacity: 0.2,
+  }];
 }
-
-interface MultiEventAnalysis {
-  events: MultiEvent[];
-  combined_impact?: string;
-}
-
-interface DagaWitnessResults {
-  isMultiEvent?: boolean;
-  eventType?: string;
-  severity?: 'low' | 'medium' | 'high' | 'critical' | string;
-  multiEventAnalysis?: MultiEventAnalysis;
-  landsatInfo?: {
-    sensor?: string;
-    spatial_resolution?: string;
-    acquisition_dates?: string[];
-  };
-  cloudCoverage?: {
-    percentage?: number;
-  };
-  dataQuality?: {
-    overall_score?: number;
-  };
-  analysisConfidence?: number;
-  sensorInfo?: {
-    primary_sensor?: string;
-    acquisition_dates?: string[];
-  };
-  spectralIndices?: Record<string, unknown>;
-  classificationResults?: Record<string, unknown>;
-  changeDetection?: Record<string, unknown>;
-}
-
-const eventTypes = [
-  // Vegetation & Forest
-  { value: "deforestation", label: "Deforestation", icon: "🌳" },
-  { value: "forest_degradation", label: "Forest Degradation", icon: "🌲" },
-  { value: "reforestation", label: "Reforestation", icon: "🌱" },
-  { value: "vegetation_loss", label: "Vegetation Loss", icon: "🍃" },
-  { value: "mangrove_loss", label: "Mangrove Loss", icon: "🌿" },
-  
-  // Water-related
-  { value: "flood", label: "Flood", icon: "🌊" },
-  { value: "drought", label: "Drought", icon: "🏜️" },
-  { value: "rainfall", label: "Rainfall Patterns", icon: "🌧️" },
-  { value: "water_scarcity", label: "Water Scarcity", icon: "💧" },
-  { value: "lake_drying", label: "Lake Drying", icon: "🏞️" },
-  { value: "river_changes", label: "River Changes", icon: "🏞️" },
-  { value: "wetland_loss", label: "Wetland Loss", icon: "🦆" },
-  { value: "coastal_erosion", label: "Coastal Erosion", icon: "🏖️" },
-  
-  // Fire-related
-  { value: "wildfire", label: "Wildfire", icon: "🔥" },
-  { value: "bushfire", label: "Bushfire", icon: "🔥" },
-  { value: "agricultural_burning", label: "Agricultural Burning", icon: "🔥" },
-  
-  // Climate & Weather
-  { value: "climate_change", label: "Climate Change Impact", icon: "🌡️" },
-  { value: "temperature_anomaly", label: "Temperature Anomaly", icon: "🌡️" },
-  { value: "heatwave", label: "Heatwave", icon: "☀️" },
-  { value: "cyclone", label: "Cyclone/Hurricane", icon: "🌀" },
-  { value: "storm", label: "Storm Activity", icon: "⛈️" },
-  
-  // Land Degradation
-  { value: "desertification", label: "Desertification", icon: "🏜️" },
-  { value: "soil_erosion", label: "Soil Erosion", icon: "⛰️" },
-  { value: "land_degradation", label: "Land Degradation", icon: "🪨" },
-  { value: "salinization", label: "Soil Salinization", icon: "🧂" },
-  
-  // Agriculture
-  { value: "agriculture", label: "Agricultural Change", icon: "🌾" },
-  { value: "crop_health", label: "Crop Health", icon: "🌾" },
-  { value: "irrigation_change", label: "Irrigation Change", icon: "💦" },
-  { value: "livestock_impact", label: "Livestock Impact", icon: "🐄" },
-  
-  // Urban & Infrastructure
-  { value: "urbanization", label: "Urbanization", icon: "🏙️" },
-  { value: "urban_sprawl", label: "Urban Sprawl", icon: "🏘️" },
-  { value: "infrastructure", label: "Infrastructure Development", icon: "🛤️" },
-  { value: "mining", label: "Mining Activity", icon: "⛏️" },
-  
-  // Biodiversity & Ecosystems
-  { value: "habitat_loss", label: "Habitat Loss", icon: "🦁" },
-  { value: "ecosystem_change", label: "Ecosystem Change", icon: "🌍" },
-  { value: "wildlife_migration", label: "Wildlife Migration", icon: "🦓" },
-  
-  // Air Quality
-  { value: "air_pollution", label: "Air Pollution", icon: "💨" },
-  { value: "dust_storms", label: "Dust Storms", icon: "🌪️" },
-  
-  // Pollution & Contamination
-  { value: "heavy_metal_pollution", label: "Heavy Metal Pollution", icon: "☢️" },
-  { value: "water_contamination", label: "Water Contamination", icon: "🧪" },
-  { value: "soil_contamination", label: "Soil Contamination", icon: "⚠️" },
-  { value: "industrial_pollution", label: "Industrial Pollution", icon: "🏭" },
-  { value: "oil_spill", label: "Oil Spill", icon: "🛢️" },
-  { value: "acid_mine_drainage", label: "Acid Mine Drainage", icon: "⛏️" },
-  
-  // Other
-  { value: "snow_ice", label: "Snow & Ice Changes", icon: "❄️" },
-  { value: "glacier_melt", label: "Glacier Melting", icon: "🏔️" },
-  { value: "volcanic_activity", label: "Volcanic Activity", icon: "🌋" },
-];
 
 const DagaWitness = () => {
   const location = useLocation();
-  const [eventType, setEventType] = useState("deforestation");
-  const [selectedEventTypes, setSelectedEventTypes] = useState<string[]>([]);
-  const [isMultiEventMode, setIsMultiEventMode] = useState(false);
+  const [focus, setFocus] = useState<AnalysisFocus>("vegetation");
   const [region, setRegion] = useState("");
   const [startDate, setStartDate] = useState("2022-01-01");
   const [endDate, setEndDate] = useState("2024-01-01");
+  const [results, setResults] = useState<SatelliteAnalysisResult | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [results, setResults] = useState<DagaWitnessResults | null>(null);
   const [mapCenter, setMapCenter] = useState<[number, number]>([5.5, 20.0]);
   const [mapZoom, setMapZoom] = useState(4);
   const [mapMarkers, setMapMarkers] = useState<MapMarker[]>([]);
@@ -178,9 +80,6 @@ const DagaWitness = () => {
   const [showBuildings, setShowBuildings] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
   const [importedFeatures, setImportedFeatures] = useState<AnalysisFeature[]>([]);
-  const [classificationType, setClassificationType] = useState<ClassificationType>(null);
-  const [enableChangeDetection, setEnableChangeDetection] = useState(false);
-  const [numClasses, setNumClasses] = useState(6);
 
   const handleLocationSelect = (location: { name: string; lat: number; lng: number; bounds?: [[number, number], [number, number]] }) => {
     setRegion(location.name);
@@ -188,6 +87,10 @@ const DagaWitness = () => {
     setMapCenter([location.lat, location.lng]);
     setMapZoom(10);
     setSelectionMode(false);
+    setSelectedPoints([]);
+    setMapMarkers([]);
+    setMapPolygons(getAnalysisAreaPolygon(location));
+    setResults(null);
   };
 
   useEffect(() => {
@@ -202,6 +105,9 @@ const DagaWitness = () => {
     setMapCenter([state.selectedLocation.lat, state.selectedLocation.lng]);
     setMapZoom(10);
     setSelectionMode(false);
+    setSelectedPoints([]);
+    setMapMarkers([]);
+    setMapPolygons(getAnalysisAreaPolygon(state.selectedLocation));
   }, [location.state]);
 
   const handleMapClick = (location: { lat: number; lng: number; name: string }) => {
@@ -210,6 +116,7 @@ const DagaWitness = () => {
     setSelectedPoints(newPoints);
     setSelectedLocation(location);
     setRegion(location.name);
+    setResults(null);
     
     // Create markers for all selected points
     const markers = newPoints.map((pt, index) => ({
@@ -220,30 +127,13 @@ const DagaWitness = () => {
     }));
     setMapMarkers(markers);
     
-    // If 3+ points, draw polygon connecting them
-    if (newPoints.length >= 3) {
-      const polygonCoords: [number, number][] = newPoints.map(pt => [pt.lng, pt.lat]);
-      polygonCoords.push([newPoints[0].lng, newPoints[0].lat]); // Close the polygon
-      
+    const analysisGeometry = createAnalysisGeometry(newPoints, location);
+    if (analysisGeometry) {
       setMapPolygons([{
-        coordinates: polygonCoords,
-        label: `Selection Area (${newPoints.length} points)`,
+        coordinates: analysisGeometry.coordinates[0],
+        label: newPoints.length >= 3 ? `Selection Area (${newPoints.length} points)` : "2 km analysis area",
         color: "#0891b2",
-        fillOpacity: 0.2
-      }]);
-    } else if (newPoints.length === 2) {
-      // Draw line between 2 points (as thin polygon)
-      setMapPolygons([{
-        coordinates: [
-          [newPoints[0].lng, newPoints[0].lat],
-          [newPoints[1].lng, newPoints[1].lat],
-          [newPoints[1].lng + 0.001, newPoints[1].lat + 0.001],
-          [newPoints[0].lng + 0.001, newPoints[0].lat + 0.001],
-          [newPoints[0].lng, newPoints[0].lat],
-        ] as [number, number][],
-        label: "Selection Line",
-        color: "#0891b2",
-        fillOpacity: 0.1
+        fillOpacity: 0.2,
       }]);
     }
     
@@ -277,108 +167,75 @@ const DagaWitness = () => {
       return;
     }
 
-    const eventTypesToAnalyze = isMultiEventMode && selectedEventTypes.length > 0 
-      ? selectedEventTypes 
-      : [eventType];
+    if (startDate < "1982-08-22" || endDate > new Date().toISOString().slice(0, 10)) {
+      toast.error("Choose dates between 1982-08-22 and today.");
+      return;
+    }
+    const daysBetween = (Date.parse(`${endDate}T00:00:00Z`) - Date.parse(`${startDate}T00:00:00Z`))
+      / (24 * 60 * 60 * 1000);
+    if (!Number.isFinite(daysBetween) || daysBetween < 120) {
+      toast.error("Choose comparison dates at least 120 days apart.");
+      return;
+    }
+
+    setResults(null);
+    const geometry = createAnalysisGeometry(selectedPoints, selectedLocation);
+    if (!geometry) {
+      toast.error("Select a location or draw an area with at least three map points.");
+      return;
+    }
 
     setIsAnalyzing(true);
-    setResults(null);
-    toast.info(`Starting AI-powered satellite analysis for ${eventTypesToAnalyze.length} event type(s)...`);
-
     try {
-      const coordinates = selectedLocation || { lat: mapCenter[0], lng: mapCenter[1] };
-      const { data: { session } } = await supabase.auth.getSession();
-      
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/analyze-satellite`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${session?.access_token || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-          },
-          body: JSON.stringify({
-            eventTypes: eventTypesToAnalyze,
-            eventType: eventTypesToAnalyze[0],
-            region: region || selectedLocation?.name,
-            startDate,
-            endDate,
-            coordinates,
-            classificationType,
-            enableChangeDetection,
-            numClasses,
-          }),
-        }
-      );
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) throw new Error("Please sign in before requesting satellite analysis.");
 
+      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/analyze-satellite`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          region: region || selectedLocation?.name || "Selected area",
+          geometry,
+          start_date: startDate,
+          end_date: endDate,
+          focus,
+        }),
+      });
+
+      const responseData: unknown = await response.json();
       if (!response.ok) {
-        let errorMessage = `Analysis failed (${response.status})`;
-        try {
-          const errBody = await response.json();
-          if (errBody?.error) errorMessage = errBody.error;
-          else if (errBody?.message) errorMessage = errBody.message;
-        } catch {
-          // ignore json parse errors
-        }
-
-        if (response.status === 429) {
-          toast.error("Rate limit exceeded. Please wait a moment and try again.");
-          return;
-        }
-        if (response.status === 402) {
-          toast.error("AI credits exhausted. Please add credits to continue.");
-          return;
-        }
-
-        toast.error(errorMessage);
-        console.error("Analysis request failed:", response.status, response.statusText);
-        return;
+        const message = typeof responseData === "object" && responseData !== null && "error" in responseData
+          && typeof responseData.error === "string"
+          ? responseData.error
+          : `Satellite analysis failed (${response.status}).`;
+        throw new Error(message);
+      }
+      if (!isSatelliteAnalysisResult(responseData)) {
+        throw new Error("Satellite analysis returned incomplete or invalid results.");
       }
 
-      const data = await response.json();
-      console.log("Analysis result:", data);
-      setResults(data);
-      
-      // Set marker at the analyzed location
-      setMapMarkers([{
-        lat: coordinates.lat,
-        lng: coordinates.lng,
-        label: `${region || selectedLocation?.name} - ${eventType}`,
-        color: data.changePercent > 50 ? "#ef4444" : "#f97316"
-      }]);
-      
-      // Create analysis boundary polygon - coordinates in [lat, lng] format for MapLibre
-      const boundarySize = 0.15;
-      const changePercent = data.changePercent || 0;
-      setMapPolygons([{
-        coordinates: [
-          [coordinates.lng - boundarySize, coordinates.lat + boundarySize],
-          [coordinates.lng + boundarySize, coordinates.lat + boundarySize],
-          [coordinates.lng + boundarySize, coordinates.lat - boundarySize],
-          [coordinates.lng - boundarySize, coordinates.lat - boundarySize],
-          [coordinates.lng - boundarySize, coordinates.lat + boundarySize], // Close the polygon
-        ] as [number, number][],
-        label: `${changePercent}% ${eventType} detected`,
-        color: changePercent > 50 ? "#ef4444" : changePercent > 25 ? "#f97316" : "#22c55e",
-        fillOpacity: 0.3
-      }]);
-      
-      // Zoom to the analyzed area
-      setMapCenter([coordinates.lat, coordinates.lng]);
-      setMapZoom(10);
-      
-      if (session) {
-        toast.success("Analysis complete and saved!");
-      } else {
-        toast.success("Analysis complete! Sign in to save history.");
-      }
+      setResults(responseData);
+      toast.success("Satellite index comparison completed and saved.");
     } catch (error) {
-      console.error("Analysis error:", error);
-      toast.error("Failed to complete analysis. Please try again.");
+      console.error("Satellite analysis failed:", error);
+      toast.error(error instanceof Error ? error.message : "Satellite analysis failed.");
     } finally {
       setIsAnalyzing(false);
     }
   };
+
+  const sceneEntries = results
+    ? [
+        { label: "Earlier scene", scene: results.baseline },
+        { label: "Later scene", scene: results.comparison },
+      ]
+    : [];
 
   return (
     <div className="h-full min-h-0 flex flex-col bg-background">
@@ -540,49 +397,25 @@ const DagaWitness = () => {
             <div>
               <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
                 <Play className="h-5 w-5 text-primary" />
-                Analysis Controls
+                Satellite Index Comparison
               </h3>
               
               <div className="space-y-4">
-                {/* Multi-Event Toggle */}
-                <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
-                  <div className="flex items-center gap-2">
-                    <Layers className="h-4 w-4" />
-                    <Label htmlFor="multi-event" className="text-sm font-medium">Multi-Event Analysis</Label>
-                  </div>
-                  <Switch
-                    id="multi-event"
-                    checked={isMultiEventMode}
-                    onCheckedChange={setIsMultiEventMode}
-                  />
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Indicator focus</label>
+                  <Select value={focus} onValueChange={(value) => setFocus(value as AnalysisFocus)}>
+                    <SelectTrigger className="bg-card">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ANALYSIS_FOCUS_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label} ({option.index})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-
-                {isMultiEventMode ? (
-                  <MultiEventSelector
-                    selectedEvents={selectedEventTypes}
-                    onSelectionChange={setSelectedEventTypes}
-                    maxSelection={5}
-                  />
-                ) : (
-                  <div>
-                    <label className="text-sm font-medium mb-2 block">Event Type</label>
-                    <Select value={eventType} onValueChange={setEventType}>
-                      <SelectTrigger className="bg-card">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="max-h-[300px]">
-                        {eventTypes.map((type) => (
-                          <SelectItem key={type.value} value={type.value}>
-                            <span className="flex items-center gap-2">
-                              <span>{type.icon}</span>
-                              {type.label}
-                            </span>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
 
                 <div>
                   <label className="text-sm font-medium mb-2 block">Search Location</label>
@@ -592,7 +425,7 @@ const DagaWitness = () => {
                     defaultValue={region}
                   />
                   <p className="text-xs text-muted-foreground mt-2">
-                    Search for any city, town, district, region, or landmark
+                    Search for an African location. A 2 km square is analyzed unless you draw a polygon with three or more map points.
                   </p>
                 </div>
 
@@ -618,6 +451,11 @@ const DagaWitness = () => {
                     <p className="text-xs text-muted-foreground">
                       {selectedLocation.lat.toFixed(4)}, {selectedLocation.lng.toFixed(4)}
                     </p>
+                    {selectedPoints.length >= 3 && (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Analysis boundary: {selectedPoints.length} map points
+                      </p>
+                    )}
                   </div>
                 )}
 
@@ -632,32 +470,29 @@ const DagaWitness = () => {
                   </div>
                 </div>
 
-                {/* Classification & Change Detection Controls */}
-                <ClassificationControls
-                  classificationType={classificationType}
-                  onClassificationTypeChange={setClassificationType}
-                  enableChangeDetection={enableChangeDetection}
-                  onChangeDetectionToggle={setEnableChangeDetection}
-                  numClasses={numClasses}
-                  onNumClassesChange={setNumClasses}
-                />
+                <Card className="p-3 border-amber-500/30 bg-amber-500/5">
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                    <p className="text-xs text-muted-foreground">
+                      Requests use public Sentinel-2 or Landsat surface-reflectance scenes with cloud masking.
+                      Dates must be at least 120 days apart; the area is limited to 50 km² and uses one scene
+                      near each date. It is not an official hazard
+                      assessment or UNCCD LDN report. The satellite basemap itself is visual context only.
+                    </p>
+                  </div>
+                </Card>
 
                 <Button 
                   className="w-full bg-gradient-ocean hover:opacity-90"
                   onClick={runAnalysis}
-                  disabled={isAnalyzing || (!region && !selectedLocation)}
+                  disabled={(!region && !selectedLocation) || isAnalyzing}
                 >
                   {isAnalyzing ? (
-                    <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Analyzing with Landsat...
-                    </>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                   ) : (
-                    <>
-                      <Satellite className="h-4 w-4 mr-2" />
-                      Run Landsat Analysis
-                    </>
+                    <Satellite className="h-4 w-4 mr-2" />
                   )}
+                  {isAnalyzing ? "Processing imagery..." : "Run Satellite Index Comparison"}
                 </Button>
               </div>
             </div>
@@ -694,182 +529,84 @@ const DagaWitness = () => {
             {results && (
               <div className="space-y-4 pt-4 border-t border-border">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-bold text-lg">Analysis Results</h4>
-                  {results.isMultiEvent && (
-                    <Badge variant="secondary" className="text-xs">
-                      <Layers className="h-3 w-3 mr-1" />
-                      Multi-Event
-                    </Badge>
-                  )}
+                  <h4 className="font-bold text-lg">Measured Index Comparison</h4>
+                  <Badge variant="outline">{results.sensor.replace("-", " ")}</Badge>
                 </div>
 
-                {/* Data Provenance & Model Explainability */}
-                <DataProvenancePanel results={results} eventType={results.eventType || eventType} />
+                <DataProvenancePanel results={results} />
 
-                {/* Landsat Sensor Info */}
-                {results.landsatInfo && (
-                  <div className="p-3 bg-primary/5 border border-primary/20 rounded-lg">
-                    <div className="flex items-center gap-2 mb-2">
-                      <Satellite className="h-4 w-4 text-primary" />
-                      <span className="text-sm font-medium">{results.landsatInfo.sensor || 'Landsat 8 OLI'}</span>
-                      <Badge variant="outline" className="text-xs">{results.landsatInfo.spatial_resolution || '30m'}</Badge>
-                    </div>
-                    {results.landsatInfo.acquisition_dates && (
-                      <p className="text-xs text-muted-foreground">
-                        Acquisition: {results.landsatInfo.acquisition_dates.join(', ')}
-                      </p>
-                    )}
-                  </div>
-                )}
+                <Card className="p-4 space-y-2">
+                  <p className="font-medium">
+                    {ANALYSIS_FOCUS_OPTIONS.find((option) => option.value === results.focus)?.label}
+                  </p>
+                  <p className="text-sm leading-relaxed">{results.summary}</p>
+                  <p className="text-xs text-muted-foreground">
+                    Area: {results.aoi_area_km2.toFixed(2)} km² · Resolution: {results.resolution_note}
+                  </p>
+                </Card>
 
-                {/* Cloud Coverage & Quality Display */}
-                <CloudCoverageDisplay
-                  cloudCoverage={results.cloudCoverage?.percentage}
-                  dataQuality={results.dataQuality?.overall_score}
-                  analysisConfidence={results.analysisConfidence}
-                  sensorType={results.landsatInfo?.sensor || results.sensorInfo?.primary_sensor}
-                  acquisitionDate={results.landsatInfo?.acquisition_dates?.[0] || results.sensorInfo?.acquisition_dates?.[0]}
-                />
-
-                {/* Spectral Indices Display */}
-                <SpectralIndicesDisplay
-                  spectralIndices={results.spectralIndices}
-                  landsatInfo={results.landsatInfo}
-                />
-
-                {/* Classification & Change Detection Results */}
-                <ClassificationResults
-                  classificationResults={results.classificationResults}
-                  changeDetection={results.changeDetection}
-                />
-
-                <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 flex items-start gap-3">
-                  <AlertTriangle className="h-5 w-5 text-destructive mt-0.5 flex-shrink-0" />
-                  <div>
-                    <p className="font-semibold text-destructive text-sm">
-                      {results.severity === 'critical' ? 'Critical Impact' : 
-                       results.severity === 'high' ? 'High Impact' : 
-                       results.severity === 'medium' ? 'Moderate Impact' : 'Low Impact'} Detected
-                    </p>
-                    <p className="text-xs text-muted-foreground">Attention recommended</p>
-                  </div>
-                </div>
-
-                {/* Multi-Event Results */}
-                {results.multiEventAnalysis?.events && (
-                  <div className="space-y-2">
-                    <p className="text-xs text-muted-foreground font-medium">Events Analyzed:</p>
-                    {results.multiEventAnalysis.events.map((event: MultiEvent, i: number) => (
-                      <div key={i} className="p-2 bg-muted/30 rounded-md flex items-center justify-between">
-                        <span className="text-sm capitalize">{event.event_type.replace(/_/g, ' ')}</span>
-                        <div className="flex items-center gap-2">
-                          <Badge
-                            variant={event.severity === 'critical' ? 'destructive' : event.severity === 'high' ? 'destructive' : 'secondary'}
-                            className="text-xs"
-                          >
-                            {event.change_percent}%
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {Object.entries(results.index_differences).map(([index, difference]) => {
+                    const baseline = results.baseline.indices[index];
+                    const comparison = results.comparison.indices[index];
+                    if (!baseline || !comparison) return null;
+                    return (
+                      <Card key={index} className="p-3 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold uppercase">{index}</span>
+                          <Badge variant="outline">
+                            {difference > 0 ? "+" : ""}{difference.toFixed(3)}
                           </Badge>
                         </div>
-                      </div>
-                    ))}
-                    {results.multiEventAnalysis.combined_impact && (
-                      <div className="p-3 bg-primary/5 border border-primary/20 rounded-lg mt-2">
-                        <p className="text-xs text-muted-foreground mb-1">Combined Impact</p>
-                        <p className="text-sm">{results.multiEventAnalysis.combined_impact}</p>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="p-3 bg-muted/50 rounded-lg">
-                    <p className="text-xs text-muted-foreground">Event</p>
-                    <p className="font-semibold text-sm capitalize">
-                      {results.isMultiEvent 
-                        ? `${results.eventTypes?.length || 1} events`
-                        : results.eventType?.replace(/_/g, ' ')}
-                    </p>
-                  </div>
-                  <div className="p-3 bg-muted/50 rounded-lg">
-                    <p className="text-xs text-muted-foreground">Change</p>
-                    <p className="font-bold text-xl text-destructive">{results.changePercent}%</p>
-                  </div>
+                        <div className="grid grid-cols-2 gap-2 text-xs">
+                          <div>
+                            <p className="text-muted-foreground">Earlier scene mean</p>
+                            <p className="font-medium">{baseline.mean.toFixed(3)}</p>
+                            <p className="text-muted-foreground">{baseline.valid_area_percent}% valid area</p>
+                          </div>
+                          <div>
+                            <p className="text-muted-foreground">Later scene mean</p>
+                            <p className="font-medium">{comparison.mean.toFixed(3)}</p>
+                            <p className="text-muted-foreground">{comparison.valid_area_percent}% valid area</p>
+                          </div>
+                        </div>
+                      </Card>
+                    );
+                  })}
                 </div>
 
-                <div>
-                  <p className="text-xs text-muted-foreground mb-1">Area</p>
-                  <p className="text-sm font-medium">{results.area}</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {sceneEntries.map(({ label, scene }) => (
+                    <Card key={label} className="p-3 space-y-1">
+                      <p className="text-sm font-medium">{label}</p>
+                      <p className="text-xs">{scene.acquired_at?.slice(0, 10) || "Date unavailable"}</p>
+                      <p className="text-xs text-muted-foreground">{scene.scene_id}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Catalog cloud cover: {scene.catalog_cloud_cover_percent == null
+                            ? "not reported"
+                            : `${scene.catalog_cloud_cover_percent.toFixed(1)}%`}
+                      </p>
+                    </Card>
+                  ))}
                 </div>
 
-                <div>
-                  <p className="text-xs text-muted-foreground mb-1">Summary</p>
-                  <p className="text-sm leading-relaxed">{results.summary}</p>
-                </div>
+                <Card className="p-3 border-amber-500/30 bg-amber-500/5">
+                  <p className="text-xs font-medium mb-1">Interpretation limits</p>
+                  <ul className="list-disc pl-4 space-y-1 text-xs text-muted-foreground">
+                    {results.processing.limitations.map((limitation) => <li key={limitation}>{limitation}</li>)}
+                  </ul>
+                </Card>
 
-                {/* Predictive Modeling */}
-                {results.predictiveModeling && (
-                  <div className="p-3 bg-muted/30 rounded-lg border">
-                    <p className="text-xs text-muted-foreground mb-2 font-medium">Predictive Modeling</p>
-                    <div className="grid grid-cols-3 gap-2 text-center">
-                      <div>
-                        <p className="text-xs text-muted-foreground">Trend</p>
-                        <p className="text-sm font-medium capitalize">{results.predictiveModeling.trend_direction}</p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-muted-foreground">6-Month</p>
-                        <p className="text-sm font-medium">{results.predictiveModeling.projected_change_6mo}%</p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-muted-foreground">12-Month</p>
-                        <p className="text-sm font-medium">{results.predictiveModeling.projected_change_12mo}%</p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {results.fullAnalysis && (
-                  <div>
-                    <p className="text-xs text-muted-foreground mb-1">Detailed Analysis</p>
-                    <div className="text-sm leading-relaxed max-h-40 overflow-y-auto bg-muted/30 p-3 rounded-lg">
-                      {results.fullAnalysis}
-                    </div>
-                  </div>
-                )}
-
-                <div className="flex flex-wrap gap-2">
-                  <ReportGenerator 
-                    analysisData={results} 
-                    eventType={results.isMultiEvent ? results.eventTypes?.join(', ') : eventType}
-                    region={region || selectedLocation?.name}
-                  />
-                  <GISExportButton
-                    features={[{
-                      id: results.id || crypto.randomUUID(),
-                      name: region || selectedLocation?.name || "Unknown",
-                      coordinates: selectedLocation || { lat: mapCenter[0], lng: mapCenter[1] },
-                      eventType: results.eventType || eventType,
-                      changePercent: results.changePercent,
-                      startDate: startDate,
-                      endDate: endDate,
-                      summary: results.summary,
-                      areaAnalyzed: results.area,
-                      createdAt: new Date().toISOString(),
-                    } as AnalysisFeature]}
-                    filename={`dagawie-${eventType}-${region?.replace(/[^a-zA-Z0-9]/g, "_") || "analysis"}`}
-                  />
-                </div>
+                <ReportGenerator
+                  analysisData={results}
+                  region={results.region}
+                />
               </div>
             )}
           </TabsContent>
 
           <TabsContent value="compare" className="flex-1 p-4 md:p-6 mt-0 overflow-y-auto">
-            <ComparisonMode 
-              onComparisonComplete={(result) => {
-                if (result?.location) {
-                  toast.success("Comparison analysis displayed on map");
-                }
-              }}
-            />
+            <ComparisonMode />
           </TabsContent>
 
           <TabsContent value="timelapse" className="flex-1 p-4 md:p-6 mt-0 overflow-y-auto">
@@ -877,7 +614,6 @@ const DagaWitness = () => {
               onFrameChange={(frame) => {
                 console.log("Frame changed:", frame);
               }}
-              mapCenter={mapCenter}
             />
           </TabsContent>
 
@@ -912,7 +648,7 @@ const DagaWitness = () => {
           <TabsContent value="upload" className="flex-1 p-4 md:p-6 mt-0 overflow-y-auto">
             <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
               <p className="text-sm text-blue-800">
-                <strong>Advanced Data Integration</strong> - Optional enhancement feature. Upload your own geospatial data files (Shapefiles or GeoJSON) to combine with satellite analysis for more comprehensive insights.
+                <strong>GIS file tools</strong> - Import Shapefiles or GeoJSON for viewing and export. Uploaded files are not currently combined with satellite imagery or analyzed for environmental change.
               </p>
             </div>
             <FileUploadAnalysis />

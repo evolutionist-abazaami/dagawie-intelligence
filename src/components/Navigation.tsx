@@ -2,7 +2,6 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Moon, Sun, User, LogOut, Menu, X, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
-import dagawieLogo from "@/assets/dagawie-logo.png";
 import { supabase } from "@/integrations/supabase/client";
 import { User as SupabaseUser } from "@supabase/supabase-js";
 import { toast } from "sonner";
@@ -65,7 +64,7 @@ const Navigation = () => {
       <nav className="fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-[#0a0c12]/65 text-white backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5">
-            <img src={dagawieLogo} alt="Dagawie Intelligence" className="h-8 w-8 rounded-md" />
+            <img src="/dagawie-logo.jpg" alt="Dagawie Intelligence" className="h-8 w-8 rounded-md" />
             <span className="text-[15px] font-semibold tracking-tight">Dagawie Intelligence</span>
           </Link>
           <div className="hidden items-center gap-8 md:flex">
@@ -94,7 +93,7 @@ const Navigation = () => {
         <div className="flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2 lg:gap-3 group">
             <img 
-              src={dagawieLogo} 
+              src="/dagawie-logo.jpg"
               alt="Dagawie Intelligence Logo" 
               className="h-10 w-10 lg:h-12 lg:w-12 rounded-full shadow-elevated transition-transform group-hover:scale-105"
             />

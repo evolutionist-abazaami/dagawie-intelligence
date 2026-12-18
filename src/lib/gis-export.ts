@@ -276,44 +276,54 @@ export function exportAsKML(
  */
 export function dbResultToFeature(result: {
   id: string;
-  coordinates: string | { lat?: number; latitude?: number; lng?: number; longitude?: number; lon?: number };
+  coordinates: unknown;
   region?: string;
   location_name?: string;
   event_type: string;
-  change_percent: number;
+  change_percent: number | null;
   start_date: string;
   end_date: string;
-  summary: string;
-  area_analyzed: string;
+  summary: string | null;
+  area_analyzed: string | null;
   created_at: string;
 }): AnalysisFeature | null {
-  // Handle coordinates in various formats
-  let coords = result.coordinates;
-  if (typeof coords === "string") {
+  let coordinates: unknown = result.coordinates;
+  if (typeof coordinates === "string") {
     try {
-      coords = JSON.parse(coords);
+      coordinates = JSON.parse(coordinates);
     } catch {
       return null;
     }
   }
 
-  if (!coords || (typeof coords.lat !== "number" && typeof coords.latitude !== "number")) {
+  if (typeof coordinates !== "object" || coordinates === null || Array.isArray(coordinates)) {
     return null;
   }
+  const coords = coordinates as Record<string, unknown>;
+  const lat = typeof coords.lat === "number"
+    ? coords.lat
+    : typeof coords.latitude === "number"
+      ? coords.latitude
+      : null;
+  const lng = typeof coords.lng === "number"
+    ? coords.lng
+    : typeof coords.longitude === "number"
+      ? coords.longitude
+      : typeof coords.lon === "number"
+        ? coords.lon
+        : null;
+  if (lat === null || lng === null || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
 
   return {
     id: result.id,
     name: result.region || result.location_name || "Unknown Location",
-    coordinates: {
-      lat: coords.lat || coords.latitude,
-      lng: coords.lng || coords.longitude || coords.lon,
-    },
+    coordinates: { lat, lng },
     eventType: result.event_type,
-    changePercent: result.change_percent,
+    changePercent: result.change_percent ?? undefined,
     startDate: result.start_date,
     endDate: result.end_date,
-    summary: result.summary,
-    areaAnalyzed: result.area_analyzed,
+    summary: result.summary ?? undefined,
+    areaAnalyzed: result.area_analyzed ?? undefined,
     createdAt: result.created_at,
   };
 }

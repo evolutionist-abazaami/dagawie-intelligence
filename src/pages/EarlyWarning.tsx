@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import type { Database, Json } from "@/integrations/supabase/types";
 import type { User } from "@supabase/supabase-js";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,56 +19,20 @@ import {
 import { toast } from "sonner";
 import { TrendChart } from "@/components/charts/TrendChart";
 
-type HazardAlert = {
-  id: string;
-  region_name: string;
-  lat: number;
-  lng: number;
-  hazard_type: string;
-  severity: string;
-  title: string;
-  description: string | null;
-  metric_name: string | null;
-  metric_value: number | null;
-  threshold_value: number | null;
-  ai_analysis: Record<string, unknown>;
-  is_read: boolean;
-  is_resolved: boolean;
-  created_at: string;
-};
+type HazardAlert = Database["public"]["Tables"]["hazard_alerts"]["Row"];
+type MonitoringThreshold = Database["public"]["Tables"]["monitoring_thresholds"]["Row"];
+type WeatherObservation = Database["public"]["Tables"]["weather_observations"]["Row"];
 
-type MonitoringThreshold = {
-  id: string;
-  region_name: string;
-  lat: number;
-  lng: number;
-  hazard_type: string;
-  metric: string;
-  operator: string;
-  threshold_value: number;
-  is_active: boolean;
-  created_at: string;
-};
-
-type WeatherObservation = {
-  id: string;
-  region_name: string;
-  temperature_c: number | null;
-  rainfall_mm: number | null;
-  soil_moisture: number | null;
-  wind_speed_kmh: number | null;
-  humidity_percent: number | null;
-  observation_date: string;
-};
+function getAssessment(aiAnalysis: Json | null): string | null {
+  if (typeof aiAnalysis !== "object" || aiAnalysis === null || Array.isArray(aiAnalysis)) return null;
+  return typeof aiAnalysis.assessment === "string" ? aiAnalysis.assessment : null;
+}
 
 const HAZARD_TYPES = [
   { value: "flood", label: "Flood", icon: Droplets, color: "text-blue-500" },
   { value: "drought", label: "Drought", icon: Thermometer, color: "text-amber-500" },
-  { value: "fire", label: "Wildfire", icon: AlertTriangle, color: "text-red-500" },
   { value: "storm", label: "Storm", icon: Wind, color: "text-purple-500" },
   { value: "heatwave", label: "Heatwave", icon: Thermometer, color: "text-orange-500" },
-  { value: "pollution", label: "Pollution", icon: AlertTriangle, color: "text-emerald-500" },
-  { value: "heavy_metal", label: "Heavy Metal Contamination", icon: AlertTriangle, color: "text-rose-500" },
 ];
 
 const METRICS = [
@@ -76,9 +41,6 @@ const METRICS = [
   { value: "soil_moisture", label: "Soil Moisture" },
   { value: "wind_speed_kmh", label: "Wind Speed (km/h)" },
   { value: "humidity_percent", label: "Humidity (%)" },
-  { value: "ndvi_value", label: "NDVI (Vegetation Index)" },
-  { value: "ndwi_value", label: "NDWI (Water Index)" },
-  { value: "nbr_value", label: "NBR (Burn Ratio)" },
 ];
 
 const OPERATORS = [
@@ -191,8 +153,12 @@ const EarlyWarning = () => {
     try {
       const { data, error } = await supabase.functions.invoke("ingest-weather");
       if (error) throw error;
-      toast.success(`Weather data ingested: ${data.ingested} locations`);
       await loadAllData();
+      if (data.failed > 0) {
+        toast.error(`Weather refresh had ${data.failed} failure(s). ${data.ingested} new observation(s), ${data.skipped} already fresh.`);
+      } else {
+        toast.success(`Weather refresh complete: ${data.ingested} new observation(s), ${data.skipped} already fresh.`);
+      }
     } catch (err: unknown) {
       const error = err as Error;
       toast.error("Failed to ingest weather data: " + error.message);
@@ -206,7 +172,7 @@ const EarlyWarning = () => {
     try {
       const { data, error } = await supabase.functions.invoke("evaluate-hazards");
       if (error) throw error;
-      toast.success(`Evaluation complete: ${data.alerts_created} new alerts`);
+      toast.success(`Threshold check complete: ${data.alerts_created} notification(s). These are not official warnings.`);
       await loadAllData();
     } catch (err: unknown) {
       const error = err as Error;
@@ -312,10 +278,10 @@ const EarlyWarning = () => {
           <div>
             <h1 className="text-2xl md:text-4xl font-bold bg-gradient-ocean bg-clip-text text-transparent flex items-center gap-3">
               <Shield className="h-8 w-8 text-primary" />
-              Early Warning System
+              Weather Threshold Monitor
             </h1>
             <p className="text-muted-foreground mt-1">
-              Real-time environmental hazard monitoring and alerts for Africa
+              Open-Meteo observations and user-defined threshold notifications for selected African cities
             </p>
           </div>
           <div className="flex gap-2 flex-wrap">
@@ -339,6 +305,16 @@ const EarlyWarning = () => {
             </Button>
           </div>
         </div>
+
+        <Card className="p-3 border-amber-500/30 bg-amber-500/5">
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <p className="text-sm text-muted-foreground">
+              Data refresh and threshold evaluation are manual. Notifications are not automated forecasts,
+              official hazard warnings, or validated risk assessments. Severity labels are heuristic and not calibrated.
+            </p>
+          </div>
+        </Card>
 
         {/* Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -430,10 +406,10 @@ const EarlyWarning = () => {
                             </div>
                             <h4 className="font-semibold text-sm">{alert.title}</h4>
                             {alert.description && <p className="text-xs text-muted-foreground">{alert.description}</p>}
-                            {alert.ai_analysis?.assessment && (
+                            {getAssessment(alert.ai_analysis) && (
                               <div className="mt-2 p-3 rounded-lg bg-muted/50 border border-border">
                                 <p className="text-xs font-medium text-primary mb-1">🤖 AI Risk Assessment</p>
-                                <p className="text-xs text-muted-foreground">{alert.ai_analysis.assessment}</p>
+                                <p className="text-xs text-muted-foreground">{getAssessment(alert.ai_analysis)}</p>
                               </div>
                             )}
                           </div>
@@ -580,7 +556,7 @@ const EarlyWarning = () => {
             {observations.length === 0 ? (
               <Card className="p-8 text-center">
                 <CloudRain className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
-                <p className="text-muted-foreground">No weather data yet. Click "Ingest Weather" to fetch real-time data.</p>
+                <p className="text-muted-foreground">No weather observations yet. Click "Ingest Weather" to request current Open-Meteo readings.</p>
               </Card>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">

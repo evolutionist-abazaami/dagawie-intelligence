@@ -1,12 +1,11 @@
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
-import dagawieLogo from "@/assets/dagawie-logo.png";
 
 // Ensure the Dagawie logo is used as the favicon
 const existingFavicon = document.querySelector('link[rel="icon"]');
 if (existingFavicon instanceof HTMLLinkElement) {
-  existingFavicon.href = dagawieLogo;
+  existingFavicon.href = "/dagawie-logo.jpg";
 }
 
 function mountError(message: string) {
