@@ -163,7 +163,7 @@ const AIAssistant = () => {
       <div className="flex items-center justify-between p-3 border-b border-border bg-gradient-ocean rounded-t-lg">
         <div className="flex items-center gap-2 text-primary-foreground">
           <Bot className="h-5 w-5" />
-          <span className="font-semibold">GeoPulse AI</span>
+          <span className="font-semibold">Dagawie AI</span>
         </div>
         <div className="flex items-center gap-1">
           <Button

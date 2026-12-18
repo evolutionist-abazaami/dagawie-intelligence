@@ -8,82 +8,81 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    /* Light theme (warm earth + ocean palette) */
-    --background: 38 28% 96%;
-    --foreground: 210 15% 16%;
+    --background: 210 30% 98%;
+    --foreground: 210 20% 10%;
 
-    --card: 210 100% 100%;
-    --card-foreground: 210 15% 16%;
+    --card: 0 0% 100%;
+    --card-foreground: 210 20% 10%;
 
-    --popover: 210 100% 100%;
-    --popover-foreground: 210 15% 16%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 210 20% 10%;
 
-    --primary: 38 90% 55%;
-    --primary-foreground: 210 15% 16%;
+    --primary: 200 95% 25%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 170 70% 40%;
-    --secondary-foreground: 210 15% 16%;
+    --secondary: 160 80% 40%;
+    --secondary-foreground: 0 0% 100%;
 
-    --muted: 210 30% 90%;
+    --muted: 210 30% 95%;
     --muted-foreground: 210 15% 45%;
 
-    --accent: 190 80% 45%;
-    --accent-foreground: 210 15% 16%;
+    --accent: 165 75% 45%;
+    --accent-foreground: 0 0% 100%;
 
     --destructive: 0 75% 55%;
     --destructive-foreground: 210 15% 16%;
 
-    --border: 210 20% 85%;
-    --input: 210 20% 90%;
-    --ring: 38 90% 55%;
+    --border: 210 20% 88%;
+    --input: 210 20% 88%;
+    --ring: 200 95% 25%;
 
     --radius: 0.85rem;
 
-    --gradient-ocean: linear-gradient(135deg, hsl(190 80% 55%), hsl(170 70% 40%));
-    --gradient-forest: linear-gradient(135deg, hsl(140 60% 55%), hsl(160 65% 40%));
-    --gradient-hero: linear-gradient(135deg, hsl(38 90% 55%), hsl(170 70% 40%), hsl(190 80% 45%));
+    --gradient-ocean: linear-gradient(135deg, hsl(200 95% 25%), hsl(190 90% 35%));
+    --gradient-forest: linear-gradient(135deg, hsl(160 80% 40%), hsl(150 70% 50%));
+    --gradient-hero: linear-gradient(135deg, hsl(200 95% 15%), hsl(190 85% 25%), hsl(165 75% 35%));
     
-    --shadow-glow: 0 0 40px hsla(190, 80%, 45%, 0.2);
-    --shadow-elevated: 0 12px 45px -12px hsla(190, 80%, 35%, 0.25);
+    --shadow-glow: 0 0 40px hsla(200, 95%, 45%, 0.15);
+    --shadow-elevated: 0 10px 40px -10px hsla(200, 95%, 25%, 0.2);
     
     --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .dark {
-    --background: 210 25% 10%;
-    --foreground: 210 15% 92%;
+    --background: 210 30% 8%;
+    --foreground: 210 15% 95%;
 
     --card: 210 25% 12%;
-    --card-foreground: 210 15% 92%;
+    --card-foreground: 210 15% 95%;
 
     --popover: 210 25% 12%;
-    --popover-foreground: 210 15% 92%;
+    --popover-foreground: 210 15% 95%;
 
-    --primary: 38 90% 55%;
-    --primary-foreground: 210 15% 10%;
+    --primary: 190 85% 45%;
+    --primary-foreground: 210 30% 8%;
 
-    --secondary: 170 70% 45%;
-    --secondary-foreground: 210 15% 10%;
+    --secondary: 160 70% 45%;
+    --secondary-foreground: 210 30% 8%;
 
-    --muted: 210 20% 14%;
-    --muted-foreground: 210 15% 65%;
+    --muted: 210 25% 15%;
+    --muted-foreground: 210 15% 60%;
 
-    --accent: 190 80% 45%;
-    --accent-foreground: 210 15% 10%;
+    --accent: 165 70% 50%;
+    --accent-foreground: 210 30% 8%;
 
     --destructive: 0 75% 55%;
-    --destructive-foreground: 210 15% 92%;
+    --destructive-foreground: 210 15% 95%;
 
     --border: 210 20% 18%;
     --input: 210 20% 18%;
-    --ring: 38 90% 55%;
+    --ring: 190 85% 45%;
 
-    --gradient-ocean: linear-gradient(135deg, hsl(190 75% 50%), hsl(170 65% 45%));
-    --gradient-forest: linear-gradient(135deg, hsl(140 55% 50%), hsl(160 60% 40%));
-    --gradient-hero: linear-gradient(135deg, hsl(38 90% 55%), hsl(170 70% 45%), hsl(190 80% 45%));
+    --gradient-ocean: linear-gradient(135deg, hsl(200 85% 35%), hsl(190 80% 45%));
+    --gradient-forest: linear-gradient(135deg, hsl(160 70% 45%), hsl(150 65% 55%));
+    --gradient-hero: linear-gradient(135deg, hsl(200 85% 25%), hsl(190 75% 35%), hsl(165 65% 45%));
     
-    --shadow-glow: 0 0 40px hsla(190, 80%, 55%, 0.25);
-    --shadow-elevated: 0 12px 45px -12px hsla(190, 80%, 35%, 0.35);
+    --shadow-glow: 0 0 40px hsla(190, 85%, 55%, 0.2);
+    --shadow-elevated: 0 10px 40px -10px hsla(190, 85%, 35%, 0.3);
   }
 }
 

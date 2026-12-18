@@ -277,7 +277,7 @@ const MapLibreMap = ({
         {
           headers: {
             "Accept-Language": "en",
-            "User-Agent": "GeoPulse Environmental Analysis App",
+            "User-Agent": "Dagawie Intelligence Environmental Analysis App",
           },
         }
       );

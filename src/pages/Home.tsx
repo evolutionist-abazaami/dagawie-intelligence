@@ -1,10 +1,38 @@
-import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { ArrowRight, Satellite, Search, Globe2, TrendingUp, Shield } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import type { User } from "@supabase/supabase-js";
+import { ArrowDown, ArrowRight, BarChart3, Search, Shield, Satellite } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { User } from "@supabase/supabase-js";
+import MapLibreMap from "@/components/MapLibreMap";
 
+const AFRICA_CENTER: [number, number] = [5.5, 20];
+
+const features = [
+  {
+    icon: Satellite,
+    title: "Environmental Monitoring",
+    description: "Track deforestation, floods, fires, and land-use change with satellite imagery and AI-assisted analysis.",
+    label: "DagaWitness",
+    href: "/dagawitness",
+    accent: "text-cyan-400 bg-cyan-400/10 border-cyan-400/20",
+  },
+  {
+    icon: Search,
+    title: "AI-Powered Search",
+    description: "Ask natural-language questions about locations and environmental change across Africa.",
+    label: "DagaSearch",
+    href: "/dagasearch",
+    accent: "text-violet-400 bg-violet-400/10 border-violet-400/20",
+  },
+  {
+    icon: BarChart3,
+    title: "Change Detection",
+    description: "Compare environmental conditions over time and turn spatial signals into clear reports.",
+    label: "Explore reports",
+    href: "/dashboard",
+    accent: "text-emerald-400 bg-emerald-400/10 border-emerald-400/20",
+  },
+];
 
 const Home = () => {
   const [user, setUser] = useState<User | null>(null);
@@ -14,126 +42,128 @@ const Home = () => {
       setUser(session?.user ?? null);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
     });
 
     return () => subscription.unsubscribe();
   }, []);
 
+  const workspaceLink = user ? "/dagawitness" : "/auth";
+
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <div className="relative overflow-hidden flex-1">
-        {/* Hero Section */}
-        <div className="relative z-10 container mx-auto px-4 md:px-6 pt-20 md:pt-32 pb-12 md:pb-20">
-          <div className="max-w-4xl mx-auto text-center animate-fade-in">
-            <div className="inline-flex items-center gap-2 px-3 md:px-4 py-2 mb-6 md:mb-8 rounded-full bg-primary/10 text-primary text-xs md:text-sm font-medium">
-              <Satellite className="h-3 w-3 md:h-4 md:w-4" />
-              Powered by AI & Satellite Imagery
-            </div>
-            
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-7xl font-bold mb-4 md:mb-6 leading-tight px-4">
-              AI-Powered{" "}
-              <span className="bg-gradient-ocean bg-clip-text text-transparent">
-                Geospatial Intelligence
-              </span>
-              {" "}for Africa
-            </h1>
-            
-            <p className="text-base sm:text-lg md:text-xl text-muted-foreground mb-8 md:mb-12 max-w-2xl mx-auto leading-relaxed px-4">
-              Monitor environmental changes, detect deforestation, track flooding events, 
-              and analyze satellite imagery with cutting-edge AI technology.
-            </p>
-
-            <div className="flex flex-col sm:flex-row gap-3 md:gap-4 justify-center px-4">
-              {user ? (
-                <>
-                  <Link to="/dagawitness" className="w-full sm:w-auto">
-                    <Button size="lg" className="bg-gradient-ocean hover:opacity-90 shadow-elevated w-full sm:w-auto">
-                      Launch DagaWitness
-                      <ArrowRight className="ml-2 h-5 w-5" />
-                    </Button>
-                  </Link>
-                  <Link to="/dagasearch" className="w-full sm:w-auto">
-                    <Button size="lg" variant="outline" className="border-2 w-full sm:w-auto">
-                      Try DagaSearch
-                    </Button>
-                  </Link>
-                </>
-              ) : (
-                <>
-                  <Link to="/auth" className="w-full sm:w-auto">
-                    <Button size="lg" className="bg-gradient-ocean hover:opacity-90 shadow-elevated gap-2 w-full sm:w-auto">
-                      <Shield className="h-5 w-5" />
-                      Sign In to Start
-                      <ArrowRight className="ml-2 h-5 w-5" />
-                    </Button>
-                  </Link>
-                  <Link to="/dagawitness" className="w-full sm:w-auto">
-                    <Button size="lg" variant="outline" className="border-2 w-full sm:w-auto">
-                      Try Demo
-                    </Button>
-                  </Link>
-                </>
-              )}
-            </div>
-          </div>
+    <div className="overflow-x-hidden bg-background text-foreground">
+      <section className="relative flex min-h-[680px] h-screen flex-col items-center justify-center overflow-hidden bg-[#0a0c12]">
+        <div className="pointer-events-none absolute inset-0 opacity-80">
+          <MapLibreMap center={AFRICA_CENTER} zoom={3.2} className="h-full w-full" />
         </div>
+        <div className="absolute inset-0 bg-gradient-to-b from-[rgba(10,12,18,0.78)] via-[rgba(10,12,18,0.58)] to-[rgba(10,12,18,0.94)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_60%,rgba(59,130,246,0.16),transparent)]" />
 
-        {/* Features Grid */}
-        <div className="container mx-auto px-4 md:px-6 py-12 md:py-20">
-          <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-6 md:gap-8 max-w-5xl mx-auto">
-            <div className="p-6 md:p-8 rounded-2xl bg-card border border-border hover:shadow-elevated transition-all hover:-translate-y-1">
-              <div className="h-10 w-10 md:h-12 md:w-12 rounded-xl bg-gradient-ocean flex items-center justify-center mb-4 md:mb-6">
-                <Satellite className="h-5 w-5 md:h-6 md:w-6 text-primary-foreground" />
-              </div>
-              <h3 className="text-lg md:text-xl font-bold mb-2 md:mb-3">Environmental Monitoring</h3>
-              <p className="text-sm md:text-base text-muted-foreground leading-relaxed">
-                Track deforestation, floods, fires, and land use changes with precision satellite analysis.
-              </p>
-            </div>
-
-            <div className="p-6 md:p-8 rounded-2xl bg-card border border-border hover:shadow-elevated transition-all hover:-translate-y-1">
-              <div className="h-10 w-10 md:h-12 md:w-12 rounded-xl bg-gradient-forest flex items-center justify-center mb-4 md:mb-6">
-                <Search className="h-5 w-5 md:h-6 md:w-6 text-secondary-foreground" />
-              </div>
-              <h3 className="text-lg md:text-xl font-bold mb-2 md:mb-3">AI-Powered Search</h3>
-              <p className="text-sm md:text-base text-muted-foreground leading-relaxed">
-                Ask questions in natural language and get instant geospatial insights powered by advanced NLP.
-              </p>
-            </div>
-
-            <div className="p-6 md:p-8 rounded-2xl bg-card border border-border hover:shadow-elevated transition-all hover:-translate-y-1 sm:col-span-2 md:col-span-1">
-              <div className="h-10 w-10 md:h-12 md:w-12 rounded-xl bg-primary/20 flex items-center justify-center mb-4 md:mb-6">
-                <TrendingUp className="h-5 w-5 md:h-6 md:w-6 text-primary" />
-              </div>
-              <h3 className="text-lg md:text-xl font-bold mb-2 md:mb-3">Change Detection</h3>
-              <p className="text-sm md:text-base text-muted-foreground leading-relaxed">
-                Identify environmental changes over time with automated analysis and detailed reporting.
-              </p>
-            </div>
+        <div className="relative z-10 mx-auto max-w-4xl px-6 pt-12 text-center">
+          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 backdrop-blur-sm">
+            <Satellite className="h-3.5 w-3.5 text-white/70" />
+            <span className="text-xs font-medium tracking-wide text-white/70">Powered by AI &amp; Satellite Imagery</span>
           </div>
-        </div>
-
-        {/* CTA Section */}
-        <div className="container mx-auto px-4 md:px-6 py-12 md:py-20">
-          <div className="max-w-4xl mx-auto text-center p-8 md:p-12 rounded-3xl bg-gradient-hero shadow-glow">
-            <Globe2 className="h-12 w-12 md:h-16 md:w-16 text-primary-foreground mx-auto mb-4 md:mb-6 opacity-90" />
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-primary-foreground mb-4 md:mb-6">
-              Ready to explore Africa's environmental data?
-            </h2>
-            <p className="text-base md:text-lg text-primary-foreground/80 mb-6 md:mb-8 max-w-2xl mx-auto px-4">
-              Join researchers, policymakers, and organizations using Dagawie Intelligence for data-driven environmental decision support.
-            </p>
-            <Link to={user ? "/dagawitness" : "/auth"}>
-              <Button size="lg" variant="secondary" className="bg-white/90 text-primary hover:bg-white shadow-xl">
-                {user ? "Start Analyzing" : "Get Started Free"}
-                <ArrowRight className="ml-2 h-5 w-5" />
-              </Button>
+          <h1 className="mb-6 text-[40px] font-bold leading-[1.05] tracking-tight text-white sm:text-[52px] md:text-[68px]">
+            AI-Powered <span className="text-gradient">Geospatial Intelligence</span>
+            <br className="hidden sm:block" /> for Africa
+          </h1>
+          <p className="mx-auto mb-10 max-w-2xl text-base leading-relaxed text-white/65 sm:text-lg md:text-xl">
+            Monitor environmental change, detect deforestation, track flooding, and analyze satellite imagery with Dagawie Intelligence.
+          </p>
+          <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <Link
+              to={workspaceLink}
+              className="group inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-6 py-3.5 text-sm font-semibold text-slate-950 shadow-[0_0_30px_rgba(34,211,238,0.2)] transition-all hover:scale-[1.02] hover:bg-cyan-400"
+            >
+              <Shield className="h-4 w-4" />
+              {user ? "Launch DagaWitness" : "Sign in to start"}
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              to={user ? "/dagasearch" : "/dagawitness"}
+              className="inline-flex items-center gap-2 rounded-xl border border-white/20 px-6 py-3.5 text-sm font-medium text-white/80 transition-colors hover:border-white/35 hover:bg-white/5 hover:text-white"
+            >
+              {user ? "Try DagaSearch" : "Explore the map"}
             </Link>
           </div>
         </div>
-      </div>
+
+        <a href="#features" className="absolute bottom-8 z-10 flex flex-col items-center gap-2 text-white/40 transition-colors hover:text-white/70">
+          <span className="text-[10px] uppercase tracking-[0.2em]">Scroll to explore</span>
+          <ArrowDown className="h-4 w-4" />
+        </a>
+      </section>
+
+      <section id="features" className="px-6 py-20 md:py-28">
+        <div className="mx-auto max-w-6xl">
+          <div className="mb-12 text-center md:mb-16">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-primary">Dagawie Intelligence</p>
+            <h2 className="text-3xl font-bold tracking-tight md:text-5xl">
+              Discover. Analyze. <span className="text-gradient">Understand.</span>
+            </h2>
+          </div>
+          <div className="grid gap-5 md:grid-cols-3">
+            {features.map(({ icon: Icon, title, description, label, href, accent }) => (
+              <article key={title} className="group relative overflow-hidden rounded-2xl border border-border bg-card p-7 transition-all hover:-translate-y-1 hover:bg-accent/20">
+                <div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent" />
+                <div className={`mb-5 flex h-11 w-11 items-center justify-center rounded-xl border ${accent}`}>
+                  <Icon className="h-5 w-5" />
+                </div>
+                <h3 className="mb-3 text-xl font-semibold">{title}</h3>
+                <p className="mb-6 min-h-[72px] text-sm leading-relaxed text-muted-foreground">{description}</p>
+                <Link to={href} className="inline-flex items-center gap-1.5 text-sm font-medium text-primary transition-all group-hover:gap-2.5">
+                  {label} <ArrowRight className="h-4 w-4" />
+                </Link>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="how-it-works" className="border-y border-border bg-card/50 px-6 py-20 md:py-24">
+        <div className="mx-auto max-w-6xl">
+          <div className="mb-12 text-center">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-primary">Simple workflow</p>
+            <h2 className="text-3xl font-bold tracking-tight md:text-4xl">From satellite data to decisions</h2>
+          </div>
+          <div className="grid gap-8 md:grid-cols-3">
+            {[
+              ["01", "Choose a location", "Search for a place or select an area directly on the map."],
+              ["02", "Run an analysis", "Select an environmental event and compare satellite observations."],
+              ["03", "Share the insight", "Review results, generate reports, and export your analysis."],
+            ].map(([number, title, description]) => (
+              <div key={number} className="relative border-l border-border pl-5">
+                <span className="mb-4 block font-mono text-sm text-primary">{number}</span>
+                <h3 className="mb-2 text-lg font-semibold">{title}</h3>
+                <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="px-6 py-20 md:py-28">
+        <div className="mx-auto max-w-5xl rounded-3xl border border-white/10 bg-gradient-hero px-6 py-12 text-center shadow-glow sm:px-12 md:py-16">
+          <Satellite className="mx-auto mb-5 h-10 w-10 text-white/80" />
+          <h2 className="mb-4 text-3xl font-bold text-white md:text-4xl">See what is changing across Africa.</h2>
+          <p className="mx-auto mb-8 max-w-2xl text-sm leading-relaxed text-white/70 md:text-base">
+            Use Dagawie Intelligence to explore satellite data, monitor environmental events, and support evidence-based decisions.
+          </p>
+          <Link to={workspaceLink} className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition-colors hover:bg-cyan-50">
+            {user ? "Open your workspace" : "Get started"}
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+      </section>
+
+      <footer className="border-t border-border px-6 py-6">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 text-xs text-muted-foreground sm:flex-row">
+          <span>Dagawie Intelligence</span>
+          <span>AI-powered environmental monitoring for Africa</span>
+        </div>
+      </footer>
     </div>
   );
 };

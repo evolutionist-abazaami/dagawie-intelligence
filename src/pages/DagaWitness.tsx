@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import DataProvenancePanel from "@/components/DataProvenancePanel";
 import RealTimeRegionalStatus from "@/components/RealTimeRegionalStatus";
 import MapLibreMap, { HeatmapLayerType, BaseMapType } from "@/components/MapLibreMap";
@@ -56,7 +57,7 @@ interface MultiEventAnalysis {
   combined_impact?: string;
 }
 
-interface GeoWitnessResults {
+interface DagaWitnessResults {
   isMultiEvent?: boolean;
   eventType?: string;
   severity?: 'low' | 'medium' | 'high' | 'critical' | string;
@@ -154,7 +155,7 @@ const eventTypes = [
 ];
 
 const DagaWitness = () => {
-  console.log("GeoWitness component rendering");
+  const location = useLocation();
   const [eventType, setEventType] = useState("deforestation");
   const [selectedEventTypes, setSelectedEventTypes] = useState<string[]>([]);
   const [isMultiEventMode, setIsMultiEventMode] = useState(false);
@@ -162,7 +163,7 @@ const DagaWitness = () => {
   const [startDate, setStartDate] = useState("2022-01-01");
   const [endDate, setEndDate] = useState("2024-01-01");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [results, setResults] = useState<GeoWitnessResults | null>(null);
+  const [results, setResults] = useState<DagaWitnessResults | null>(null);
   const [mapCenter, setMapCenter] = useState<[number, number]>([5.5, 20.0]);
   const [mapZoom, setMapZoom] = useState(4);
   const [mapMarkers, setMapMarkers] = useState<MapMarker[]>([]);
@@ -188,6 +189,20 @@ const DagaWitness = () => {
     setMapZoom(10);
     setSelectionMode(false);
   };
+
+  useEffect(() => {
+    const state = location.state as { selectedLocation?: { name: string; lat: number; lng: number; bounds?: [[number, number], [number, number]] } } | null;
+    if (!state?.selectedLocation) return;
+    setRegion(state.selectedLocation.name);
+    setSelectedLocation({
+      lat: state.selectedLocation.lat,
+      lng: state.selectedLocation.lng,
+      name: state.selectedLocation.name,
+    });
+    setMapCenter([state.selectedLocation.lat, state.selectedLocation.lng]);
+    setMapZoom(10);
+    setSelectionMode(false);
+  }, [location.state]);
 
   const handleMapClick = (location: { lat: number; lng: number; name: string }) => {
     // Add to selected points array for polygon drawing
@@ -366,7 +381,7 @@ const DagaWitness = () => {
   };
 
   return (
-    <div className="h-[calc(100vh-73px)] flex flex-col bg-background">
+    <div className="h-full min-h-0 flex flex-col bg-background">
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
         {/* Map Container - Larger on mobile for better interaction */}
       <div className="flex-1 relative h-[50vh] sm:h-[55vh] lg:h-full order-2 lg:order-1 min-h-[300px]">

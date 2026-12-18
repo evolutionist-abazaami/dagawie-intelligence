@@ -359,7 +359,7 @@ const ReportGenerator = ({ analysisData, eventType, region }: ReportGeneratorPro
         pdf.setFontSize(8);
         pdf.setTextColor(107, 114, 128);
         pdf.setFont("helvetica", "normal");
-        pdf.text("GeoPulse Environmental Intelligence Platform", margin, 12);
+        pdf.text("Dagawie Intelligence Environmental Intelligence Platform", margin, 12);
         pdf.text(`Report ${reportId}`, pageWidth - margin - 40, 12);
       };
 
@@ -367,7 +367,7 @@ const ReportGenerator = ({ analysisData, eventType, region }: ReportGeneratorPro
         pdf.setFontSize(8);
         pdf.setTextColor(107, 114, 128);
         pdf.text(`Page ${pageNum} of ${totalPages}`, margin, pageHeight - 8);
-        pdf.text("CONFIDENTIAL - For authorized use only | © 2026 GeoPulse Environmental Intelligence", pageWidth / 2, pageHeight - 8, { align: "center" });
+        pdf.text("CONFIDENTIAL - For authorized use only | © 2026 Dagawie Intelligence", pageWidth / 2, pageHeight - 8, { align: "center" });
       };
 
       // ============= PAGE 1: COVER PAGE =============
@@ -457,8 +457,8 @@ const ReportGenerator = ({ analysisData, eventType, region }: ReportGeneratorPro
       
       pdf.setTextColor(255, 255, 255);
       pdf.setFontSize(9);
-      pdf.text("GeoPulse Environmental Intelligence Platform", margin, pageHeight - 15);
-      pdf.text("www.geopulse.ai | contact@geopulse.ai", margin, pageHeight - 8);
+      pdf.text("Dagawie Intelligence Environmental Intelligence Platform", margin, pageHeight - 15);
+      pdf.text("Dagawie Intelligence", margin, pageHeight - 8);
       
       pdf.setFontSize(8);
       pdf.text("Page 1", pageWidth - margin - 12, pageHeight - 8);
@@ -1088,8 +1088,8 @@ const ReportGenerator = ({ analysisData, eventType, region }: ReportGeneratorPro
       
       pdf.setTextColor(255, 255, 255);
       pdf.setFontSize(9);
-      pdf.text("GeoPulse Environmental Intelligence Platform", margin, pageHeight - 10);
-      pdf.text("www.geopulse.ai | contact@geopulse.ai", pageWidth / 2 - 25, pageHeight - 10);
+      pdf.text("Dagawie Intelligence Environmental Intelligence Platform", margin, pageHeight - 10);
+      pdf.text("Dagawie Intelligence", pageWidth / 2 - 25, pageHeight - 10);
       pdf.text(`© ${new Date().getFullYear()} All Rights Reserved`, pageWidth - margin - 40, pageHeight - 10);
 
       // Add page numbers to all pages
@@ -1105,7 +1105,7 @@ const ReportGenerator = ({ analysisData, eventType, region }: ReportGeneratorPro
       }
 
       // Save PDF
-      const filename = `GeoPulse_${reportType === "professional" ? "Professional" : "Summary"}_Report_${reportId}.pdf`;
+      const filename = `Dagawie_Intelligence_${reportType === "professional" ? "Professional" : "Summary"}_Report_${reportId}.pdf`;
       pdf.save(filename);
 
       toast.success(`${reportType === "professional" ? "Professional" : "Summary"} report downloaded successfully!`);
@@ -1235,7 +1235,7 @@ const ReportGenerator = ({ analysisData, eventType, region }: ReportGeneratorPro
                     <div className="space-y-4">
                       <div className="p-3 bg-primary/10 rounded-lg">
                         <h4 className="font-bold text-primary">Page 1: Cover</h4>
-                        <p className="text-sm text-muted-foreground">GeoPulse branding, report metadata, classification badge</p>
+                        <p className="text-sm text-muted-foreground">Dagawie Intelligence branding, report metadata, classification badge</p>
                       </div>
                       {reportType === "professional" && (
                         <div className="p-3 bg-muted rounded-lg">

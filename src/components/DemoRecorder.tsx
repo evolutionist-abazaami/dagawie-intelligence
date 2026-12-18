@@ -200,7 +200,7 @@ const DemoRecorder = () => {
         const blob = new Blob(chunksRef.current, { type: "video/webm" });
         setRecordedBlob(blob);
         setRecordingState("stopped");
-        setRecordingTitle(`GeoPulse Demo - ${new Date().toLocaleDateString()}`);
+        setRecordingTitle(`Dagawie Intelligence Demo - ${new Date().toLocaleDateString()}`);
 
         if (streamRef.current) {
           streamRef.current.getTracks().forEach((track) => track.stop());
@@ -501,7 +501,7 @@ const DemoRecorder = () => {
             Demo Video Recorder
           </DialogTitle>
           <DialogDescription>
-            Record, save, and share your GeoPulse demos.
+            Record, save, and share your Dagawie Intelligence demos.
           </DialogDescription>
         </DialogHeader>
 
@@ -543,7 +543,7 @@ const DemoRecorder = () => {
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {recordingType === "tab"
-                      ? "Record only the GeoPulse browser tab for focused demos."
+                      ? "Record only the Dagawie Intelligence browser tab for focused demos."
                       : "Record your entire screen including other applications."}
                   </p>
                 </div>
@@ -561,7 +561,7 @@ const DemoRecorder = () => {
                   </div>
                   <Progress value={(recordingTime % 60) * 1.67} className="h-1" />
                   <p className="text-xs text-muted-foreground text-center">
-                    Navigate through GeoPulse features to create a comprehensive demo.
+                    Navigate through Dagawie Intelligence features to create a comprehensive demo.
                   </p>
                 </div>
               )}

@@ -1,10 +1,12 @@
-import { Component, ReactNode } from "react";
+import { Component, ReactNode, useEffect, useState } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { Loader2 } from "lucide-react";
 import Navigation from "./components/Navigation";
+import AppShell from "./components/AppShell";
 import AIAssistant from "./components/AIAssistant";
 import DemoRecorder from "./components/DemoRecorder";
 import Home from "./pages/Home";
@@ -16,6 +18,8 @@ import Auth from "./pages/Auth";
 import EarlyWarning from "./pages/EarlyWarning";
 import SharedReport from "./pages/SharedReport";
 import NotFound from "./pages/NotFound";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { error?: Error }> {
   constructor(props: { children: ReactNode }) {
@@ -28,7 +32,6 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error?: Error }
   }
 
   componentDidCatch(error: Error, info: { componentStack: string }) {
-    // eslint-disable-next-line no-console
     console.error("App error:", error, info.componentStack)
   }
 
@@ -56,6 +59,65 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error?: Error }
 
 const queryClient = new QueryClient();
 
+function RootRoute() {
+  const [status, setStatus] = useState<"loading" | "signed-in" | "signed-out" | "error">("loading");
+
+  useEffect(() => {
+    let active = true;
+    let authEventReceived = false;
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active || authEventReceived) return;
+      if (error) {
+        toast.error("Unable to load your session");
+        setStatus("error");
+        return;
+      }
+      setStatus(data.session ? "signed-in" : "signed-out");
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      authEventReceived = true;
+      setStatus(session ? "signed-in" : "signed-out");
+    });
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  if (status === "loading") {
+    return (
+      <div className="flex h-screen items-center justify-center bg-background">
+        <Loader2 className="h-7 w-7 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (status === "error") {
+    return (
+      <div className="flex h-screen flex-col items-center justify-center gap-3 bg-background px-6 text-center">
+        <p className="text-sm text-muted-foreground">Your session could not be loaded. Please sign in again.</p>
+        <a href="/auth" className="text-sm font-medium text-primary hover:underline">Go to sign in</a>
+      </div>
+    );
+  }
+
+  if (status === "signed-in") {
+    return <AppShell><DagaWitness /></AppShell>;
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navigation />
+      <main>
+        <Home />
+      </main>
+      <AIAssistant />
+      <DemoRecorder />
+    </div>
+  );
+}
+
 const App = () => (
   <ErrorBoundary>
     <QueryClientProvider client={queryClient}>
@@ -64,32 +126,15 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <Routes>
-            {/* Public shared report route - no navigation */}
             <Route path="/shared/:shareId" element={<SharedReport />} />
-            
-            {/* Main app routes with navigation */}
-            <Route
-              path="*"
-              element={
-                <div className="min-h-screen bg-background">
-                  <Navigation />
-                  <div className="pt-[73px]">
-                    <Routes>
-                      <Route path="/" element={<Home />} />
-                      <Route path="/dagawitness" element={<DagaWitness />} />
-                      <Route path="/dagasearch" element={<DagaSearch />} />
-                      <Route path="/dashboard" element={<Dashboard />} />
-                      <Route path="/analytics" element={<Analytics />} />
-                      <Route path="/early-warning" element={<EarlyWarning />} />
-                      <Route path="/auth" element={<Auth />} />
-                      <Route path="*" element={<NotFound />} />
-                    </Routes>
-                  </div>
-                  <AIAssistant />
-                  <DemoRecorder />
-                </div>
-              }
-            />
+            <Route path="/" element={<RootRoute />} />
+            <Route path="/auth" element={<Auth />} />
+            <Route path="/dagawitness" element={<AppShell><DagaWitness /></AppShell>} />
+            <Route path="/dagasearch" element={<AppShell><DagaSearch /></AppShell>} />
+            <Route path="/dashboard" element={<AppShell><Dashboard /></AppShell>} />
+            <Route path="/analytics" element={<AppShell><Analytics /></AppShell>} />
+            <Route path="/early-warning" element={<AppShell><EarlyWarning /></AppShell>} />
+            <Route path="*" element={<AppShell><NotFound /></AppShell>} />
           </Routes>
         </BrowserRouter>
       </TooltipProvider>

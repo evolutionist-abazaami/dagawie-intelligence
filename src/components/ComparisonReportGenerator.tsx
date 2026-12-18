@@ -308,7 +308,7 @@ const ComparisonReportGenerator = ({ comparisonResult }: ComparisonReportGenerat
       
       pdf.setFontSize(7);
       pdf.setTextColor(156, 163, 175);
-      pdf.text(`GeoPulse Comparison Report ${reportId}`, margin, 10);
+      pdf.text(`Dagawie Intelligence Comparison Report ${reportId}`, margin, 10);
       pdf.text(`Page ${pdf.getNumberOfPages()}`, pageWidth - margin - 12, 10);
       yPos = 20;
 
@@ -430,7 +430,7 @@ const ComparisonReportGenerator = ({ comparisonResult }: ComparisonReportGenerat
       
       pdf.setFontSize(7);
       pdf.setTextColor(156, 163, 175);
-      pdf.text(`GeoPulse Comparison Report ${reportId}`, margin, 10);
+      pdf.text(`Dagawie Intelligence Comparison Report ${reportId}`, margin, 10);
       pdf.text(`Page ${pdf.getNumberOfPages()}`, pageWidth - margin - 12, 10);
       yPos = 20;
 
@@ -527,7 +527,7 @@ const ComparisonReportGenerator = ({ comparisonResult }: ComparisonReportGenerat
       pdf.text(`Generated: ${reportDate.toISOString().split('T')[0]}`, margin, pageHeight - 5);
       
       pdf.setFont("helvetica", "bold");
-      pdf.text("www.geopulse.ai", pageWidth - margin - 28, pageHeight - 7);
+      pdf.text("Dagawie Intelligence", pageWidth - margin - 28, pageHeight - 7);
 
       // Save PDF
       const filename = `Dagawie_Comparison_${comparisonResult.location.replace(/[^a-zA-Z0-9]/g, "_").substring(0, 20)}_${reportDate.toISOString().split("T")[0]}.pdf`;
