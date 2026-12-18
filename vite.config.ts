@@ -14,4 +14,8 @@ export default defineConfig(() => ({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  build: {
+    // MapLibre's bundled renderer is about 1.05 MB raw and 290 KB gzipped.
+    chunkSizeWarningLimit: 1100,
+  },
 }));

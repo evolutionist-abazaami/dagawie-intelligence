@@ -28,7 +28,6 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error?: Error }
   }
 
   componentDidCatch(error: Error, info: { componentStack: string }) {
-    // eslint-disable-next-line no-console
     console.error("App error:", error, info.componentStack)
   }
 

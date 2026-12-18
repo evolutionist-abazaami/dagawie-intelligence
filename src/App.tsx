@@ -5,13 +5,13 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { Loader2 } from "lucide-react";
-import Navigation from "./components/Navigation";
-import AppShell from "./components/AppShell";
-import AIAssistant from "./components/AIAssistant";
-import DemoRecorder from "./components/DemoRecorder";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
+const Navigation = lazy(() => import("./components/Navigation"));
+const AppShell = lazy(() => import("./components/AppShell"));
+const AIAssistant = lazy(() => import("./components/AIAssistant"));
+const DemoRecorder = lazy(() => import("./components/DemoRecorder"));
 const Home = lazy(() => import("./pages/Home"));
 const DagaWitness = lazy(() => import("./pages/DagaWitness"));
 const DagaSearch = lazy(() => import("./pages/DagaSearch"));
