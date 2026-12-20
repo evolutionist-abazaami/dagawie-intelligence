@@ -9,18 +9,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Search, Sparkles, Loader2, MousePointer, Upload } from "lucide-react";
+import { AlertTriangle, Search, Sparkles, Loader2, MousePointer, ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { InlineMarkdown } from "@/components/SimpleMarkdown";
 
 interface SearchResult {
-  locations?: Array<{
-    lat?: number;
-    lng?: number;
-    name?: string;
-  }>;
   interpretation?: string;
-  confidenceLevel?: number;
   findings?: Array<string | { detail?: string; description?: string }>;
   recommendations?: Array<string | { detail?: string }>;
 }
@@ -37,6 +32,23 @@ interface MapPolygon {
   label: string;
   color: string;
   fillOpacity: number;
+}
+
+/** AI providers sometimes return a paragraph or objects where a list of strings is expected. */
+function toTextList(value: unknown): string[] {
+  const items = Array.isArray(value) ? value : typeof value === "string" ? value.split(/\n+/) : [];
+  return items
+    .map((item) => {
+      if (typeof item === "string") return item;
+      if (item && typeof item === "object") {
+        const record = item as Record<string, unknown>;
+        const text = record.detail ?? record.description ?? record.text ?? record.finding ?? record.recommendation;
+        return typeof text === "string" ? text : JSON.stringify(item);
+      }
+      return item == null ? "" : String(item);
+    })
+    .map((text) => text.replace(/^\s*[-•*\d.)]+\s*/, "").trim())
+    .filter((text) => text.length > 0);
 }
 
 const DagaSearch = () => {
@@ -89,7 +101,7 @@ const DagaSearch = () => {
 
     setIsSearching(true);
     setResults(null);
-    toast.info("Analyzing your query with AI...");
+    toast.info("Generating an AI interpretation. No live satellite data is queried.");
 
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -127,73 +139,29 @@ const DagaSearch = () => {
 
       const data = await response.json();
       console.log("Search results:", data);
-      setResults(data);
-      
-      if (data.locations && data.locations.length > 0) {
-        const firstLocation = data.locations[0];
-        
-        const markers = data.locations.map((loc: { lat?: number; lng?: number; name?: string }, idx: number) => ({
-          lat: loc.lat || 6.5,
-          lng: loc.lng || -1.5,
-          label: loc.name || `Location ${idx + 1}`,
-          color: "#0891b2"
-        }));
-        setMapMarkers(markers);
-        
-        if (firstLocation.lat && firstLocation.lng) {
-          setMapCenter([firstLocation.lat, firstLocation.lng]);
-          setMapZoom(8);
-        }
-        
-        // Create boundary polygon if location coordinates exist
-        if (firstLocation.lat && firstLocation.lng) {
-          const boundarySize = 0.2;
-          setMapPolygons([{
-            coordinates: [
-              [firstLocation.lng - boundarySize, firstLocation.lat + boundarySize],
-              [firstLocation.lng + boundarySize, firstLocation.lat + boundarySize],
-              [firstLocation.lng + boundarySize, firstLocation.lat - boundarySize],
-              [firstLocation.lng - boundarySize, firstLocation.lat - boundarySize],
-              [firstLocation.lng - boundarySize, firstLocation.lat + boundarySize],
-            ] as [number, number][],
-            label: firstLocation.name || "Area of Interest",
-            color: "#0891b2",
-            fillOpacity: 0.25
-          }]);
-        }
-      } else if (selectedLocation) {
-        // Create visualization for selected location
+      setResults({
+        ...data,
+        interpretation: typeof data.interpretation === "string" ? data.interpretation : "",
+        findings: toTextList(data.findings),
+        recommendations: toTextList(data.recommendations),
+      });
+
+      if (selectedLocation) {
         setMapMarkers([{
           lat: selectedLocation.lat,
           lng: selectedLocation.lng,
           label: selectedLocation.name,
           color: "#0891b2"
         }]);
-        
-        // Create boundary around selected location
-        const boundarySize = 0.15;
-        setMapPolygons([{
-          coordinates: [
-            [selectedLocation.lng - boundarySize, selectedLocation.lat + boundarySize],
-            [selectedLocation.lng + boundarySize, selectedLocation.lat + boundarySize],
-            [selectedLocation.lng + boundarySize, selectedLocation.lat - boundarySize],
-            [selectedLocation.lng - boundarySize, selectedLocation.lat - boundarySize],
-            [selectedLocation.lng - boundarySize, selectedLocation.lat + boundarySize],
-          ] as [number, number][],
-          label: data.interpretation || selectedLocation.name,
-          color: "#0891b2",
-          fillOpacity: 0.25
-        }]);
-        
+        setMapPolygons([]);
         setMapCenter([selectedLocation.lat, selectedLocation.lng]);
         setMapZoom(10);
+      } else {
+        setMapMarkers([]);
+        setMapPolygons([]);
       }
       
-      if (session) {
-        toast.success("Analysis complete and saved!");
-      } else {
-        toast.success("Analysis complete! Sign in to save searches.");
-      }
+      toast.success(session ? "AI interpretation ready and saved." : "AI interpretation ready.");
     } catch (error) {
       console.error("Search error:", error);
       toast.error("Failed to process search. Please try again.");
@@ -271,8 +239,8 @@ const DagaSearch = () => {
               value="upload" 
               className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent py-3"
             >
-              <Upload className="h-4 w-4 mr-2" />
-              Advanced Data Integration
+              <ImageIcon className="h-4 w-4 mr-2" />
+              AI Image Description
             </TabsTrigger>
           </TabsList>
 
@@ -367,8 +335,18 @@ const DagaSearch = () => {
               <div className="space-y-4 pt-4 border-t border-border">
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-5 w-5 text-primary" />
-                  <h4 className="font-bold">AI Analysis</h4>
+                  <h4 className="font-bold">AI-Generated Interpretation</h4>
                 </div>
+
+                <Card className="p-3 border-amber-500/30 bg-amber-500/5">
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                    <p className="text-xs text-muted-foreground">
+                      This is model-generated text, not a live search of satellite imagery or environmental databases.
+                      Verify factual claims and locations with authoritative sources.
+                    </p>
+                  </div>
+                </Card>
 
                 <div className="p-3 rounded-lg bg-primary/5 border border-primary/10">
                   <p className="text-xs font-medium text-primary mb-1">Query Interpretation</p>
@@ -378,7 +356,7 @@ const DagaSearch = () => {
                 <div className="flex items-center justify-between">
                   <p className="font-medium text-sm">Findings</p>
                   <span className="text-xs px-2 py-1 rounded-full bg-secondary/20 text-secondary font-medium">
-                    {results.confidenceLevel}% confidence
+                    AI-generated · unverified
                   </span>
                 </div>
                 
@@ -389,7 +367,7 @@ const DagaSearch = () => {
                         return (
                           <div key={index} className="flex items-start gap-2">
                             <div className="h-2 w-2 rounded-full bg-primary mt-1.5 flex-shrink-0" />
-                            <p className="text-sm">{text}</p>
+                            <p className="text-sm"><InlineMarkdown content={text} /></p>
                           </div>
                         );
                       })
@@ -407,7 +385,7 @@ const DagaSearch = () => {
                           typeof rec === "string" ? rec : rec.detail || JSON.stringify(rec);
                         return (
                           <p key={index} className="text-sm text-muted-foreground">
-                            • {text}
+                            • <InlineMarkdown content={text} />
                           </p>
                         );
                       })}
@@ -438,9 +416,10 @@ const DagaSearch = () => {
           </TabsContent>
 
           <TabsContent value="upload" className="flex-1 p-4 md:p-6 mt-0 overflow-y-auto">
-            <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-              <p className="text-sm text-blue-800">
-                <strong>Advanced Data Integration</strong> - Optional enhancement feature. Upload your own geospatial data files (Shapefiles or GeoJSON) to combine with satellite analysis for more comprehensive insights.
+            <div className="mb-4 p-3 bg-primary/5 border border-primary/20 rounded-lg">
+              <p className="text-sm text-muted-foreground">
+                <strong className="text-foreground">AI image description</strong> — upload field photos or map screenshots
+                for a plain-language description of what is visible. Descriptions are qualitative, not satellite measurements.
               </p>
             </div>
             <FileUploadAnalysis />

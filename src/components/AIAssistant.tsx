@@ -5,6 +5,8 @@ import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { MessageCircle, X, Send, Loader2, Bot, User, Minimize2, Maximize2 } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import SimpleMarkdown from "@/components/SimpleMarkdown";
 
 type Message = {
   role: "user" | "assistant";
@@ -48,13 +50,21 @@ const AIAssistant = () => {
     let assistantContent = "";
 
     try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) {
+        toast.error("Sign in to use the assistant.");
+        return;
+      }
+
       const response = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-assistant`,
         {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+            apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+            Authorization: `Bearer ${accessToken}`,
           },
           body: JSON.stringify({
             messages: [...messages, userMessage].map((m) => ({
@@ -70,8 +80,8 @@ const AIAssistant = () => {
           toast.error("Rate limit exceeded. Please wait a moment.");
           return;
         }
-        if (response.status === 402) {
-          toast.error("AI credits exhausted.");
+        if (response.status === 401) {
+          toast.error("Sign in to use the assistant.");
           return;
         }
         throw new Error("Failed to get response");
@@ -209,7 +219,9 @@ const AIAssistant = () => {
                         : "bg-muted"
                     }`}
                   >
-                    {message.content || (
+                    {message.content ? (
+                      message.role === "assistant" ? <SimpleMarkdown content={message.content} /> : message.content
+                    ) : (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     )}
                   </div>

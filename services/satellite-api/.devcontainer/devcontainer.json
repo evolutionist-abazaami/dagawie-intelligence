@@ -1,0 +1,18 @@
+{
+  "name": "Dagawie satellite analysis service",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    "ghcr.io/devcontainers/features/sshd:1": {}
+  },
+  "postCreateCommand": "python -m pip install --no-cache-dir -r requirements.txt",
+  "postStartCommand": "bash .devcontainer/start-service.sh",
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": { "label": "satellite-api", "onAutoForward": "silent" }
+  },
+  "secrets": {
+    "DAGAWIE_ANALYSIS_API_KEY": {
+      "description": "Shared key that Supabase sends in the x-dagawie-analysis-key header."
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import base64
 import hmac
 import os
 import re
@@ -8,6 +9,7 @@ from typing import Any, Literal
 import numpy as np
 import planetary_computer
 import rasterio
+import rasterio.io
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field, model_validator
 from pyproj import Geod, Transformer
@@ -76,6 +78,15 @@ FOCUS_INDICES = {
     "moisture": "ndmi",
     "burn": "nbr",
     "built_up": "ndbi",
+}
+PREVIEW_MAX_SIDE = 640
+# Display ranges and colour ramps (low -> mid -> high) for map previews.
+PREVIEW_STYLES = {
+    "ndvi": ((-0.1, 0.8), ((165, 0, 38), (255, 255, 191), (0, 104, 55))),
+    "ndwi": ((-0.6, 0.4), ((140, 81, 10), (245, 245, 245), (1, 102, 204))),
+    "ndmi": ((-0.4, 0.5), ((140, 81, 10), (245, 245, 245), (1, 102, 94))),
+    "nbr": ((-0.3, 0.7), ((127, 39, 4), (255, 255, 191), (0, 104, 55))),
+    "ndbi": ((-0.5, 0.3), ((26, 152, 80), (245, 245, 245), (165, 0, 38))),
 }
 
 
@@ -342,7 +353,7 @@ def _read_band(
 
 def _scene_arrays(
     scene: Scene, aoi_geojson: dict[str, Any]
-) -> tuple[dict[str, np.ndarray], np.ndarray, int, float]:
+) -> tuple[dict[str, np.ndarray], np.ndarray, int, float, Any, Any]:
     red_href = _asset_href(scene, "red")
 
     with rasterio.Env(
@@ -404,7 +415,67 @@ def _scene_arrays(
         clear_pixels = (qa_bits & invalid_bits) == 0
 
     valid_mask = inside_aoi & clear_pixels
-    return bands, valid_mask, int(np.count_nonzero(inside_aoi)), resolution
+    return (
+        bands,
+        valid_mask,
+        int(np.count_nonzero(inside_aoi)),
+        resolution,
+        destination_transform,
+        destination_crs,
+    )
+
+
+def _index_values(bands: dict[str, np.ndarray], valid_mask: np.ndarray, index_name: str) -> np.ndarray:
+    positive_band, negative_band = INDEX_FORMULAS[index_name]
+    positive = bands[positive_band]
+    negative = bands[negative_band]
+    denominator = positive + negative
+    valid = valid_mask & np.isfinite(positive) & np.isfinite(negative) & (np.abs(denominator) > 1e-6)
+    values = np.full(positive.shape, np.nan, dtype=np.float32)
+    np.divide(positive - negative, denominator, out=values, where=valid)
+    values[~valid | (values < -1) | (values > 1)] = np.nan
+    return values
+
+
+def render_index_preview(values: np.ndarray, index_name: str, transform, crs) -> dict[str, Any] | None:
+    """Colour an index grid into a small transparent PNG with lon/lat corner coordinates."""
+    height, width = values.shape
+    if height == 0 or width == 0 or not np.isfinite(values).any():
+        return None
+    step = max(1, int(np.ceil(max(height, width) / PREVIEW_MAX_SIDE)))
+    sampled = values[::step, ::step]
+    (low, high), (low_rgb, mid_rgb, high_rgb) = PREVIEW_STYLES[index_name]
+    position = np.clip((sampled - low) / (high - low), 0, 1)
+    position = np.nan_to_num(position, nan=0.0)
+    lower_half = position < 0.5
+    t = np.where(lower_half, position * 2, (position - 0.5) * 2)
+    rgba = np.zeros((4, *sampled.shape), dtype=np.uint8)
+    for channel in range(3):
+        start = np.where(lower_half, low_rgb[channel], mid_rgb[channel])
+        end = np.where(lower_half, mid_rgb[channel], high_rgb[channel])
+        rgba[channel] = np.round(start + (end - start) * t).astype(np.uint8)
+    rgba[3] = np.where(np.isfinite(sampled), 230, 0).astype(np.uint8)
+
+    with rasterio.io.MemoryFile() as memory_file:
+        with memory_file.open(
+            driver="PNG", width=sampled.shape[1], height=sampled.shape[0], count=4, dtype="uint8"
+        ) as png:
+            png.write(rgba)
+        encoded = base64.b64encode(memory_file.read()).decode("ascii")
+
+    to_lon_lat = Transformer.from_crs(crs, "EPSG:4326", always_xy=True).transform
+    corners = []
+    for column, row in ((0, 0), (width, 0), (width, height), (0, height)):
+        x, y = transform * (column, row)
+        lon, lat = to_lon_lat(x, y)
+        corners.append([round(lon, 7), round(lat, 7)])
+    return {
+        "index": index_name,
+        "image": f"data:image/png;base64,{encoded}",
+        "coordinates": corners,
+        "display_range": [low, high],
+        "colors": [f"rgb{low_rgb}", f"rgb{mid_rgb}", f"rgb{high_rgb}"],
+    }
 
 
 def compute_index_statistics(
@@ -435,9 +506,11 @@ def compute_index_statistics(
     return statistics
 
 
-def analyze_scene(scene: Scene, aoi_geojson: dict[str, Any]) -> dict[str, Any]:
+def analyze_scene(scene: Scene, aoi_geojson: dict[str, Any], focus_index: str = "ndvi") -> dict[str, Any]:
     try:
-        bands, valid_mask, aoi_pixel_count, resolution = _scene_arrays(scene, aoi_geojson)
+        bands, valid_mask, aoi_pixel_count, resolution, grid_transform, grid_crs = _scene_arrays(
+            scene, aoi_geojson
+        )
     except rasterio.errors.RasterioError as exc:
         raise ValueError(f"Could not read scene {scene.item.id}: {exc}") from exc
 
@@ -456,7 +529,18 @@ def analyze_scene(scene: Scene, aoi_geojson: dict[str, Any]) -> dict[str, Any]:
         "item_url": scene.item.get_self_href(),
         "metadata": scene_metadata(scene),
         "indices": indices,
+        "preview": _safe_preview(bands, valid_mask, focus_index, grid_transform, grid_crs),
     }
+
+
+def _safe_preview(bands, valid_mask, focus_index, grid_transform, grid_crs) -> dict[str, Any] | None:
+    try:
+        return render_index_preview(
+            _index_values(bands, valid_mask, focus_index), focus_index, grid_transform, grid_crs
+        )
+    except Exception as exc:  # A preview must never break the measured result.
+        print(f"Preview rendering failed: {exc}")
+        return None
 
 
 def build_summary(baseline: dict[str, Any], comparison: dict[str, Any], focus: str) -> str:
@@ -482,6 +566,7 @@ def run_analysis(request: AnalysisRequest) -> dict[str, Any]:
         GDAL_HTTP_MAX_RETRY="3",
         GDAL_HTTP_RETRY_DELAY="1",
     ):
+        focus_index = FOCUS_INDICES[request.focus]
         for sensor in SENSORS:
             try:
                 baseline_scenes = find_scenes(request.start_date, aoi_geojson, sensor)
@@ -493,7 +578,6 @@ def run_analysis(request: AnalysisRequest) -> dict[str, Any]:
                 continue
             analyzed_scenes: dict[str, dict[str, Any]] = {}
             failed_scenes: set[str] = set()
-            focus_index = FOCUS_INDICES[request.focus]
             for baseline_scene in baseline_scenes:
                 for comparison_scene in comparison_scenes:
                     pair: list[dict[str, Any]] = []
@@ -505,7 +589,7 @@ def run_analysis(request: AnalysisRequest) -> dict[str, Any]:
                             break
                         if scene_key not in analyzed_scenes:
                             try:
-                                analyzed_scenes[scene_key] = analyze_scene(scene, aoi_geojson)
+                                analyzed_scenes[scene_key] = analyze_scene(scene, aoi_geojson, focus_index)
                             except ValueError as exc:
                                 print(f"Skipping {sensor} scene {scene.item.id}: {exc}")
                                 failed_scenes.add(scene_key)

@@ -1,15 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import DataProvenancePanel from "@/components/DataProvenancePanel";
 import RealTimeRegionalStatus from "@/components/RealTimeRegionalStatus";
-import MapLibreMap, { HeatmapLayerType, BaseMapType } from "@/components/MapLibreMap";
+import MapLibreMap, { HeatmapLayerType, BaseMapType, MapImageOverlay } from "@/components/MapLibreMap";
 import MapLayerControls from "@/components/MapLayerControls";
 import LocationSearch from "@/components/LocationSearch";
 import ReportGenerator from "@/components/ReportGenerator";
 import FileUploadAnalysis from "@/components/FileUploadAnalysis";
 import SavedLocations from "@/components/SavedLocations";
-import ComparisonMode from "@/components/ComparisonMode";
-import TimeLapseAnimation from "@/components/TimeLapseAnimation";
 import GISExportButton from "@/components/GISExportButton";
 import ShapefileImport from "@/components/ShapefileImport";
 
@@ -21,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Play, AlertTriangle, Loader2, MousePointer, Upload, ChevronDown, Star, GitCompare, Clock, FileType, Satellite } from "lucide-react";
+import { Play, AlertTriangle, Loader2, MousePointer, ImageIcon, ChevronDown, Star, FileType, Satellite, Layers } from "lucide-react";
 import { toast } from "sonner";
 import { AnalysisFeature } from "@/lib/gis-export";
 import { supabase } from "@/integrations/supabase/client";
@@ -80,6 +78,17 @@ const DagaWitness = () => {
   const [showBuildings, setShowBuildings] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
   const [importedFeatures, setImportedFeatures] = useState<AnalysisFeature[]>([]);
+  const [overlayScene, setOverlayScene] = useState<"baseline" | "comparison" | "off">("comparison");
+
+  const activePreview = results && overlayScene !== "off" ? results[overlayScene].preview ?? null : null;
+  const imageOverlay = useMemo<MapImageOverlay | null>(
+    () => (activePreview ? { url: activePreview.image, coordinates: activePreview.coordinates } : null),
+    [activePreview],
+  );
+  const displayedPolygons = useMemo(
+    () => (imageOverlay ? mapPolygons.map((polygon) => ({ ...polygon, fillOpacity: 0 })) : mapPolygons),
+    [imageOverlay, mapPolygons],
+  );
 
   const handleLocationSelect = (location: { name: string; lat: number; lng: number; bounds?: [[number, number], [number, number]] }) => {
     setRegion(location.name);
@@ -221,6 +230,15 @@ const DagaWitness = () => {
       }
 
       setResults(responseData);
+      setOverlayScene(responseData.comparison.preview ? "comparison" : "off");
+      const previewCorners = responseData.comparison.preview?.coordinates ?? responseData.baseline.preview?.coordinates;
+      if (previewCorners?.length === 4) {
+        const lng = previewCorners.reduce((sum, corner) => sum + corner[0], 0) / 4;
+        const lat = previewCorners.reduce((sum, corner) => sum + corner[1], 0) / 4;
+        const widthKm = Math.abs(previewCorners[1][0] - previewCorners[0][0]) * 111 * Math.cos((lat * Math.PI) / 180);
+        setMapCenter([lat, lng]);
+        setMapZoom(widthKm > 6 ? 12 : widthKm > 3 ? 13 : 14);
+      }
       toast.success("Satellite index comparison completed and saved.");
     } catch (error) {
       console.error("Satellite analysis failed:", error);
@@ -247,7 +265,8 @@ const DagaWitness = () => {
           zoom={mapZoom} 
           className="h-full w-full"
           markers={mapMarkers}
-          polygons={mapPolygons}
+          polygons={displayedPolygons}
+          imageOverlay={imageOverlay}
           selectionMode={selectionMode}
           onLocationSelect={handleMapClick}
           selectedArea={selectedLocation}
@@ -275,6 +294,27 @@ const DagaWitness = () => {
             onToggleLabels={setShowLabels}
           />
         </div>
+
+        {/* Index preview legend */}
+        {activePreview && results && (
+          <div className="absolute bottom-16 left-2 sm:bottom-20 sm:left-4 z-10">
+            <Card className="p-3 w-60 shadow-lg space-y-2">
+              <p className="text-xs font-semibold">
+                {activePreview.index.toUpperCase()} · {overlayScene === "baseline" ? "earlier" : "later"} scene{" "}
+                {results[overlayScene === "baseline" ? "baseline" : "comparison"].acquired_at?.slice(0, 10)}
+              </p>
+              <div
+                className="h-2.5 rounded"
+                style={{ background: `linear-gradient(to right, ${activePreview.colors.join(", ")})` }}
+              />
+              <div className="flex justify-between text-[10px] text-muted-foreground">
+                <span>{activePreview.display_range[0]}</span>
+                <span>{activePreview.display_range[1]}</span>
+              </div>
+              <p className="text-[10px] text-muted-foreground">Cloud-masked pixels only; gaps are clouds, shadow or no data.</p>
+            </Card>
+          </div>
+        )}
 
         {/* Zoom to Selection Button */}
         {selectedLocation && (
@@ -364,20 +404,6 @@ const DagaWitness = () => {
               Analysis
             </TabsTrigger>
             <TabsTrigger 
-              value="compare" 
-              className="flex-none min-w-[80px] rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent py-2 px-2 text-xs sm:text-sm whitespace-nowrap"
-            >
-              <GitCompare className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
-              Compare
-            </TabsTrigger>
-            <TabsTrigger 
-              value="timelapse" 
-              className="flex-none min-w-[80px] rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent py-2 px-2 text-xs sm:text-sm whitespace-nowrap"
-            >
-              <Clock className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
-              Time-Lapse
-            </TabsTrigger>
-            <TabsTrigger 
               value="import" 
               className="flex-none min-w-[80px] rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent py-2 px-2 text-xs sm:text-sm whitespace-nowrap"
             >
@@ -388,8 +414,8 @@ const DagaWitness = () => {
               value="upload" 
               className="flex-none min-w-[80px] rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent py-2 px-2 text-xs sm:text-sm whitespace-nowrap"
             >
-              <Upload className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
-              Advanced Data Integration
+              <ImageIcon className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
+              AI Image Description
             </TabsTrigger>
           </TabsList>
 
@@ -533,6 +559,35 @@ const DagaWitness = () => {
                   <Badge variant="outline">{results.sensor.replace("-", " ")}</Badge>
                 </div>
 
+                {(results.baseline.preview || results.comparison.preview) && (
+                  <Card className="p-3 space-y-2">
+                    <p className="text-sm font-medium flex items-center gap-2">
+                      <Layers className="h-4 w-4 text-primary" />
+                      Map layer: measured {results.comparison.preview?.index.toUpperCase() ?? results.baseline.preview?.index.toUpperCase()}
+                    </p>
+                    <div className="grid grid-cols-3 gap-2">
+                      {([
+                        ["baseline", "Earlier"],
+                        ["comparison", "Later"],
+                        ["off", "Off"],
+                      ] as const).map(([value, label]) => (
+                        <Button
+                          key={value}
+                          size="sm"
+                          variant={overlayScene === value ? "default" : "outline"}
+                          disabled={value !== "off" && !results[value].preview}
+                          onClick={() => setOverlayScene(value)}
+                        >
+                          {label}
+                        </Button>
+                      ))}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Switch between the two scenes to see where the index changed inside the analysis area.
+                    </p>
+                  </Card>
+                )}
+
                 <DataProvenancePanel results={results} />
 
                 <Card className="p-4 space-y-2">
@@ -605,18 +660,6 @@ const DagaWitness = () => {
             )}
           </TabsContent>
 
-          <TabsContent value="compare" className="flex-1 p-4 md:p-6 mt-0 overflow-y-auto">
-            <ComparisonMode />
-          </TabsContent>
-
-          <TabsContent value="timelapse" className="flex-1 p-4 md:p-6 mt-0 overflow-y-auto">
-            <TimeLapseAnimation 
-              onFrameChange={(frame) => {
-                console.log("Frame changed:", frame);
-              }}
-            />
-          </TabsContent>
-
           <TabsContent value="import" className="flex-1 p-4 md:p-6 mt-0 overflow-y-auto">
             <div className="space-y-4">
               <h3 className="font-bold text-lg flex items-center gap-2">
@@ -646,9 +689,11 @@ const DagaWitness = () => {
           </TabsContent>
 
           <TabsContent value="upload" className="flex-1 p-4 md:p-6 mt-0 overflow-y-auto">
-            <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-              <p className="text-sm text-blue-800">
-                <strong>GIS file tools</strong> - Import Shapefiles or GeoJSON for viewing and export. Uploaded files are not currently combined with satellite imagery or analyzed for environmental change.
+            <div className="mb-4 p-3 bg-primary/5 border border-primary/20 rounded-lg">
+              <p className="text-sm text-muted-foreground">
+                <strong className="text-foreground">AI image description</strong> — upload up to three JPG, PNG or WebP
+                images (for example field photos or map screenshots) and get a plain-language description of what is
+                visible. Descriptions are qualitative and are not satellite measurements.
               </p>
             </div>
             <FileUploadAnalysis />

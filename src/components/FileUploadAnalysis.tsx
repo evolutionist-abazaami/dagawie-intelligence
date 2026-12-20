@@ -3,8 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Upload, FileText, Image, Loader2, Download, X, CheckCircle } from "lucide-react";
+import { Upload, Image, Loader2, Download, X, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -12,10 +11,6 @@ interface FileAnalysisResult {
   summary: string;
   findings?: string[];
   detailedAnalysis?: string;
-  methodology?: string;
-  confidenceLevel?: number;
-  dataSources?: string[];
-  recommendations?: string[];
 }
 
 interface FileUploadAnalysisProps {
@@ -26,44 +21,32 @@ const FileUploadAnalysis = ({ onAnalysisComplete }: FileUploadAnalysisProps) => 
   const [files, setFiles] = useState<File[]>([]);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<FileAnalysisResult | null>(null);
-  const [reportType, setReportType] = useState<"professional" | "simple">("simple");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const acceptedTypes = [
-    "image/jpeg",
-    "image/png",
-    "image/tiff",
-    "image/webp",
-    "application/pdf",
-    "text/csv",
-    "application/json",
-    "application/geo+json",
-  ];
+  const acceptedTypes = ["image/jpeg", "image/png", "image/webp"];
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = Array.from(e.target.files || []);
     const validFiles = selectedFiles.filter((file) => {
-      if (!acceptedTypes.some((type) => file.type.includes(type.split("/")[1]))) {
-        toast.error(`${file.name} is not a supported file type`);
+      if (!acceptedTypes.includes(file.type)) {
+        toast.error(`${file.name} is not a supported image type. Use JPG, PNG, or WebP.`);
         return false;
       }
-      if (file.size > 20 * 1024 * 1024) {
-        toast.error(`${file.name} exceeds 20MB limit`);
+      if (file.size > 10 * 1024 * 1024) {
+        toast.error(`${file.name} exceeds the 10MB limit`);
         return false;
       }
       return true;
     });
 
-    setFiles((prev) => [...prev, ...validFiles].slice(0, 5));
+    setFiles((prev) => [...prev, ...validFiles].slice(0, 3));
+    if (validFiles.length > 0) setAnalysisResult(null);
+    e.target.value = "";
   };
 
   const removeFile = (index: number) => {
     setFiles((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const getFileIcon = (file: File) => {
-    if (file.type.startsWith("image/")) return <Image className="h-5 w-5" />;
-    return <FileText className="h-5 w-5" />;
+    setAnalysisResult(null);
   };
 
   const analyzeFiles = async () => {
@@ -73,7 +56,7 @@ const FileUploadAnalysis = ({ onAnalysisComplete }: FileUploadAnalysisProps) => 
     }
 
     setIsAnalyzing(true);
-    toast.info("Analyzing uploaded files...");
+    toast.info("Preparing an AI-generated image description...");
 
     try {
       // Convert files to base64 for analysis
@@ -105,22 +88,23 @@ const FileUploadAnalysis = ({ onAnalysisComplete }: FileUploadAnalysisProps) => 
           },
           body: JSON.stringify({
             files: fileData,
-            reportType,
           }),
         }
       );
 
       if (!response.ok) {
-        throw new Error(`Analysis failed: ${response.statusText}`);
+        const errorBody = await response.json().catch(() => null);
+        const message = typeof errorBody?.error === "string" ? errorBody.error : `Image description failed (${response.status})`;
+        throw new Error(message);
       }
 
       const result = await response.json();
       setAnalysisResult(result);
       onAnalysisComplete?.(result);
-      toast.success("Analysis complete!");
+      toast.success("AI image description ready. It is not scientifically verified.");
     } catch (error) {
       console.error("File analysis error:", error);
-      toast.error("Failed to analyze files. Please try again.");
+      toast.error(error instanceof Error ? error.message : "Failed to describe the uploaded images.");
     } finally {
       setIsAnalyzing(false);
     }
@@ -130,44 +114,31 @@ const FileUploadAnalysis = ({ onAnalysisComplete }: FileUploadAnalysisProps) => 
     if (!analysisResult) return;
 
     const report = `
-GEOPULSE ENVIRONMENTAL ANALYSIS REPORT
-=======================================
+DAGAWIE INTELLIGENCE — AI IMAGE DESCRIPTION
+============================================
 Generated: ${new Date().toLocaleString()}
-Report Type: ${reportType === "professional" ? "Professional" : "Simple Summary"}
 
-FILES ANALYZED
+FILES PROVIDED
 --------------
-${files.map((f) => `• ${f.name} (${(f.size / 1024).toFixed(1)} KB)`).join("\n")}
+${files.map((f) => `- ${f.name} (${(f.size / 1024).toFixed(1)} KB)`).join("\n")}
+
+IMPORTANT LIMITATIONS
+---------------------
+This is an unverified, qualitative description generated by an AI model from the uploaded images.
+No satellite imagery was retrieved, and no geospatial processing, environmental measurement,
+historical comparison, accuracy assessment, or scientific validation was performed.
 
 SUMMARY
 -------
 ${analysisResult.summary}
 
-KEY FINDINGS
-------------
-${analysisResult.findings?.map((f: string, i: number) => `${i + 1}. ${f}`).join("\n") || "No specific findings"}
+VISIBLE DETAILS NOTED BY THE MODEL
+----------------------------------
+${analysisResult.findings?.map((f, i) => `${i + 1}. ${f}`).join("\n") || "No specific details returned"}
 
-${reportType === "professional" ? `
-DETAILED ANALYSIS
------------------
-${analysisResult.detailedAnalysis || "N/A"}
-
-METHODOLOGY
------------
-${analysisResult.methodology || "AI-powered image and data analysis using satellite imagery interpretation algorithms."}
-
-DATA QUALITY ASSESSMENT
------------------------
-Confidence Level: ${analysisResult.confidenceLevel || 85}%
-Data Sources: ${analysisResult.dataSources?.join(", ") || "Uploaded files"}
-` : ""}
-
-RECOMMENDATIONS
----------------
-${analysisResult.recommendations?.map((r: string, i: number) => `${i + 1}. ${r}`).join("\n") || "No specific recommendations"}
-
----
-Report generated by Dagawie Intelligence AI Environmental Analysis System
+MODEL-GENERATED NOTES
+---------------------
+${analysisResult.detailedAnalysis || "None"}
     `.trim();
 
     const blob = new Blob([report], { type: "text/plain" });
@@ -187,10 +158,10 @@ Report generated by Dagawie Intelligence AI Environmental Analysis System
       <div>
         <h3 className="text-lg font-semibold mb-2 flex items-center gap-2">
           <Upload className="h-5 w-5 text-primary" />
-          File Upload Analysis
+          AI Image Description
         </h3>
         <p className="text-sm text-muted-foreground">
-          Upload satellite images, geospatial data, or environmental datasets for AI analysis
+          Upload images for a qualitative AI description. This is not geospatial analysis or a source of environmental measurements.
         </p>
       </div>
 
@@ -202,13 +173,13 @@ Report generated by Dagawie Intelligence AI Environmental Analysis System
         <Upload className="h-10 w-10 mx-auto text-muted-foreground mb-3" />
         <p className="text-sm font-medium">Click to upload or drag and drop</p>
         <p className="text-xs text-muted-foreground mt-1">
-          Images (JPG, PNG, TIFF), PDF, CSV, GeoJSON • Max 20MB each • Up to 5 files
+          JPG, PNG, or WebP • Max 10MB each • Up to 3 images
         </p>
         <Input
           ref={fileInputRef}
           type="file"
           multiple
-          accept=".jpg,.jpeg,.png,.tiff,.tif,.webp,.pdf,.csv,.json,.geojson"
+          accept=".jpg,.jpeg,.png,.webp"
           onChange={handleFileSelect}
           className="hidden"
         />
@@ -217,14 +188,14 @@ Report generated by Dagawie Intelligence AI Environmental Analysis System
       {/* File List */}
       {files.length > 0 && (
         <div className="space-y-2">
-          <Label className="text-sm font-medium">Selected Files ({files.length}/5)</Label>
+          <Label className="text-sm font-medium">Selected Images ({files.length}/3)</Label>
           <div className="space-y-2">
             {files.map((file, index) => (
               <div
                 key={`${file.name}-${index}`}
                 className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg"
               >
-                {getFileIcon(file)}
+                <Image className="h-5 w-5" />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate">{file.name}</p>
                   <p className="text-xs text-muted-foreground">
@@ -245,28 +216,6 @@ Report generated by Dagawie Intelligence AI Environmental Analysis System
         </div>
       )}
 
-      {/* Report Type Selection */}
-      <div>
-        <Label className="text-sm font-medium mb-2 block">Report Type</Label>
-        <Select value={reportType} onValueChange={(v) => setReportType(v as "professional" | "simple")}>
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="simple">
-              <span className="flex items-center gap-2">
-                <span>📝</span> Simple Summary - Easy to understand
-              </span>
-            </SelectItem>
-            <SelectItem value="professional">
-              <span className="flex items-center gap-2">
-                <span>📊</span> Professional Report - Detailed technical analysis
-              </span>
-            </SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
       {/* Analyze Button */}
       <Button
         className="w-full bg-gradient-ocean hover:opacity-90"
@@ -276,12 +225,12 @@ Report generated by Dagawie Intelligence AI Environmental Analysis System
         {isAnalyzing ? (
           <>
             <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-            Analyzing Files...
+            Preparing Description...
           </>
         ) : (
           <>
             <Upload className="h-4 w-4 mr-2" />
-            Analyze Files
+            Describe Images
           </>
         )}
       </Button>
@@ -291,8 +240,12 @@ Report generated by Dagawie Intelligence AI Environmental Analysis System
         <div className="space-y-4 pt-4 border-t border-border">
           <div className="flex items-center gap-2 text-primary">
             <CheckCircle className="h-5 w-5" />
-            <h4 className="font-semibold">Analysis Complete</h4>
+            <h4 className="font-semibold">AI-generated description (unverified)</h4>
           </div>
+
+          <p className="text-xs text-muted-foreground">
+            This model output is qualitative only. It does not provide verified locations, measurements, indices, or environmental assessments.
+          </p>
 
           <div className="p-4 bg-muted/50 rounded-lg">
             <p className="text-sm font-medium mb-2">Summary</p>
@@ -301,7 +254,7 @@ Report generated by Dagawie Intelligence AI Environmental Analysis System
 
           {analysisResult.findings && analysisResult.findings.length > 0 && (
             <div>
-              <p className="text-sm font-medium mb-2">Key Findings</p>
+              <p className="text-sm font-medium mb-2">Visual details mentioned by the model</p>
               <ul className="space-y-2">
                 {analysisResult.findings.map((finding: string, idx: number) => (
                   <li key={idx} className="flex items-start gap-2 text-sm">
@@ -312,13 +265,6 @@ Report generated by Dagawie Intelligence AI Environmental Analysis System
               </ul>
             </div>
           )}
-
-          <div className="flex items-center justify-between p-3 bg-primary/5 rounded-lg">
-            <span className="text-sm">Confidence Level</span>
-            <span className="font-semibold text-primary">
-              {analysisResult.confidenceLevel || 85}%
-            </span>
-          </div>
 
           <Button variant="outline" className="w-full" onClick={downloadReport}>
             <Download className="h-4 w-4 mr-2" />

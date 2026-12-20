@@ -16,7 +16,10 @@ interface SharedReportData {
   chartData?: Array<{ name: string; before: number; after: number }>;
 }
 
-type SharedReport = Omit<Database["public"]["Tables"]["shared_reports"]["Row"], "report_data"> & {
+type SharedReport = Pick<
+  Database["public"]["Tables"]["shared_reports"]["Row"],
+  "title" | "location_name" | "event_type" | "created_at" | "view_count"
+> & {
   report_data: SharedReportData;
 };
 
@@ -79,11 +82,8 @@ const SharedReport = () => {
 
       try {
         const { data, error: fetchError } = await supabase
-          .from("shared_reports")
-          .select("*")
-          .eq("share_id", shareId)
-          .eq("is_active", true)
-          .single();
+          .rpc("get_shared_report", { p_share_id: shareId })
+          .maybeSingle();
 
         if (fetchError || !data) {
           setError("Report not found or has expired");

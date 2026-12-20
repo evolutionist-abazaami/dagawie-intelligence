@@ -78,6 +78,16 @@ The `/healthz` endpoint checks service availability. Analysis requests are authe
 
 ## Hosted deployment
 
+### Current free setup (GitHub Codespaces)
+
+The satellite service currently runs in a GitHub Codespace from the private repository `evolutionist-abazaami/dagawie-satellite-api`, using the configuration in `services/satellite-api/.devcontainer/`. Port 8080 is public at `https://literate-goldfish-q7g7q9xqq6r29wvg-8080.app.github.dev`, and requests are gated by `DAGAWIE_ANALYSIS_API_KEY` (a Codespaces secret on that repository, matching the Supabase `DAGAWIE_ANALYSIS_SERVICE_KEY`). The codespace stops after 4 hours without activity and uses the account's free monthly Codespaces hours. Before a demo, wake it with:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File services\satellite-api\start-satellite-service.ps1
+```
+
+### Cloud Run (requires billing)
+
 The production workflow requires a deployed Cloud Run service and a deployed Supabase Edge Function. No production deployment is performed by this repository's local development commands.
 
 1. Link the Supabase CLI to the target project, apply migrations, and deploy the authenticated `analyze-satellite` Edge Function:
@@ -114,7 +124,19 @@ The Edge Function authenticates the user, forwards requests using the server-sid
 
 ## Other Supabase configuration
 
-The Supabase functions use the project configuration in `supabase/config.toml`. Configure the standard Supabase function secrets (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`) as required by the deployed functions. `LOVABLE_API_KEY` enables optional AI summaries. Never expose the service-role key in the browser or commit secrets.
+The Supabase functions use the project configuration in `supabase/config.toml`. Configure the standard Supabase function secrets (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`) as required by the deployed functions. Never expose the service-role key in the browser or commit secrets.
+
+AI replies use Google's Gemini API through its OpenAI-compatible endpoint. Create a key at [Google AI Studio](https://aistudio.google.com/apikey). The AI Studio free tier does not require a Cloud billing account. Set it as a Supabase secret and redeploy the AI functions:
+
+```text
+supabase secrets set AI_API_KEY=your-gemini-api-key AI_MODEL=gemini-3.5-flash-lite
+supabase functions deploy ai-assistant
+supabase functions deploy process-search
+supabase functions deploy analyze-files
+supabase functions deploy evaluate-hazards
+```
+
+The default model is `gemini-3.5-flash-lite` with thinking disabled (`reasoning_effort: none`), which answers in a few seconds. If it is overloaded or out of quota, the functions retry once and then fall back to `AI_FALLBACK_MODEL` (default `gemini-3.5-flash`). Set `AI_REASONING_EFFORT=default` when using a provider that does not support that parameter. `AI_BASE_URL` is optional. Leave it unset to use `https://generativelanguage.googleapis.com/v1beta/openai`. Another OpenAI-compatible provider can be used by setting both `AI_BASE_URL` and `AI_API_KEY`. Hazard evaluation still runs when the key is missing; only the short narrative is skipped.
 
 ## Scripts
 

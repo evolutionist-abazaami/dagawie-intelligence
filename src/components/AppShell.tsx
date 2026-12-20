@@ -83,7 +83,7 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
           <div className="mb-3 rounded-md bg-gray-50 p-3 dark:bg-white/[0.03] max-md:hidden">
             <p className="text-[11px] font-medium text-gray-700 dark:text-slate-300">Dagawie Intelligence</p>
             <p className="mt-1 text-[10px] leading-relaxed text-gray-500 dark:text-slate-500">
-              On-demand satellite comparisons (service setup required), AI-assisted search, and manually refreshed weather monitoring
+              Satellite change analysis, AI-assisted search and early-warning thresholds
             </p>
           </div>
         )}

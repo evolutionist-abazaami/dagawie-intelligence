@@ -479,7 +479,7 @@ const DemoRecorder = () => {
             <Button
               variant="outline"
               size="icon"
-              className="fixed bottom-24 right-6 z-50 h-12 w-12 rounded-full shadow-lg bg-background/95 backdrop-blur border-primary/20 hover:bg-primary hover:text-primary-foreground transition-all duration-300"
+              className="fixed bottom-24 right-6 z-40 h-12 w-12 rounded-full shadow-lg bg-background/95 backdrop-blur border-primary/20 hover:bg-primary hover:text-primary-foreground transition-all duration-300"
             >
               {recordingState === "recording" ? (
                 <Circle className="h-5 w-5 fill-destructive text-destructive animate-pulse" />

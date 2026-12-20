@@ -182,3 +182,34 @@ def test_index_statistics_excludes_invalid_and_out_of_range_pixels():
     assert results["ndvi"]["mean"] == pytest.approx(0.3)
     assert results["ndvi"]["valid_pixel_count"] == 2
     assert results["ndvi"]["valid_area_percent"] == 50
+
+
+def test_render_index_preview_returns_png_and_lon_lat_corners():
+    import base64
+
+    from rasterio.crs import CRS
+    from rasterio.transform import from_origin
+
+    from main import render_index_preview
+
+    values = np.array([[0.1, 0.5], [np.nan, 0.8]], dtype=np.float32)
+    transform = from_origin(800000, 1050000, 10, 10)  # UTM 30N, near Tamale
+    preview = render_index_preview(values, "ndvi", transform, CRS.from_epsg(32630))
+
+    assert preview is not None
+    assert preview["index"] == "ndvi"
+    assert preview["image"].startswith("data:image/png;base64,")
+    assert base64.b64decode(preview["image"].split(",", 1)[1])[:8] == b"\x89PNG\r\n\x1a\n"
+    assert len(preview["coordinates"]) == 4
+    for lon, lat in preview["coordinates"]:
+        assert -2 < lon < 0 and 9 < lat < 10
+
+
+def test_render_index_preview_skips_empty_grids():
+    from rasterio.crs import CRS
+    from rasterio.transform import from_origin
+
+    from main import render_index_preview
+
+    values = np.full((3, 3), np.nan, dtype=np.float32)
+    assert render_index_preview(values, "ndvi", from_origin(0, 0, 10, 10), CRS.from_epsg(32630)) is None

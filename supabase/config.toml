@@ -1,22 +1,22 @@
-project_id = "xcfbqenmetcnootkqdew"
+project_id = "sfgyzifgdpdltjnlzqbs"
 
 [functions.analyze-satellite]
-verify_jwt = false
+verify_jwt = true
 
 [functions.process-search]
-verify_jwt = false
+verify_jwt = true
 
 [functions.analyze-files]
-verify_jwt = false
+verify_jwt = true
 
 [functions.generate-visualization]
-verify_jwt = false
+verify_jwt = true
 
 [functions.ai-assistant]
-verify_jwt = false
+verify_jwt = true
 
 [functions.ingest-weather]
-verify_jwt = false
+verify_jwt = true
 
 [functions.evaluate-hazards]
-verify_jwt = false
+verify_jwt = true

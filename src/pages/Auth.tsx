@@ -7,7 +7,10 @@ import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Satellite, Loader2, ArrowLeft, Mail } from "lucide-react";
+import { Satellite, Loader2, ArrowLeft, Mail, KeyRound } from "lucide-react";
+
+// Google sign-in needs the Google provider configured in Supabase Auth first.
+const GOOGLE_AUTH_ENABLED = import.meta.env.VITE_ENABLE_GOOGLE_AUTH === "true";
 
 
 const Auth = () => {
@@ -20,24 +23,69 @@ const Auth = () => {
   const [showMagicLink, setShowMagicLink] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
   const [magicLinkEmail, setMagicLinkEmail] = useState("");
+  const [isRecovery, setIsRecovery] = useState(
+    () => new URLSearchParams(window.location.search).get("reset") === "true",
+  );
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
 
   useEffect(() => {
-    // Check if user is already logged in
+    // A password-recovery link signs the user in; keep them here until they choose a new password.
+    const recoveryRequested = new URLSearchParams(window.location.search).get("reset") === "true";
+
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
+      if (session && !recoveryRequested) {
         navigate("/");
       }
     });
 
-    // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (session) {
+      if (event === "PASSWORD_RECOVERY") {
+        setIsRecovery(true);
+        return;
+      }
+      if (session && !recoveryRequested) {
         navigate("/");
       }
     });
 
     return () => subscription.unsubscribe();
   }, [navigate]);
+
+  const handleSetNewPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword.length < 6) {
+      toast.error("Password must be at least 6 characters");
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      toast.error("Passwords do not match");
+      return;
+    }
+    setIsLoading(true);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData.session) {
+        toast.error("This reset link has expired. Request a new one.");
+        setIsRecovery(false);
+        setShowResetPassword(true);
+        return;
+      }
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      toast.success("Password updated. You're signed in.");
+      setIsRecovery(false);
+      navigate("/");
+    } catch (error) {
+      console.error("Password update error:", error);
+      toast.error("Could not update your password. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const validateEmail = (email: string) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -160,7 +208,7 @@ const Auth = () => {
     try {
       const redirectUrl = `${window.location.origin}/`;
       
-      const { error } = await supabase.auth.signUp({
+      const { data: signUpData, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
@@ -177,7 +225,13 @@ const Auth = () => {
         return;
       }
 
-      toast.success("Account created successfully! You can now sign in.");
+      if (signUpData.session) {
+        toast.success("Account created. You're signed in.");
+      } else {
+        toast.success("Account created. Check your email and confirm your address, then sign in.", {
+          duration: 8000,
+        });
+      }
       setEmail("");
       setPassword("");
       setConfirmPassword("");
@@ -235,11 +289,49 @@ const Auth = () => {
           <img src="/dagawie-logo.jpg" alt="Dagawie Intelligence" className="h-16 w-16 mb-4" />
           <h1 className="text-3xl font-bold text-center mb-2">Welcome to Dagawie Intelligence</h1>
           <p className="text-muted-foreground text-center">
-            Geospatial intelligence prototype with on-demand satellite comparisons (service setup required), AI-assisted search, and manually refreshed weather data
+            Satellite change analysis, AI-assisted environmental search and early-warning thresholds for Africa
           </p>
         </div>
 
-        {showMagicLink ? (
+        {isRecovery ? (
+          <div className="space-y-4">
+            <div className="text-center mb-4">
+              <KeyRound className="h-8 w-8 text-primary mx-auto mb-2" />
+              <h2 className="text-xl font-semibold mb-2">Choose a new password</h2>
+              <p className="text-sm text-muted-foreground">Enter a new password for your account.</p>
+            </div>
+            <form onSubmit={handleSetNewPassword} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="new-password">New password</Label>
+                <Input
+                  id="new-password"
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  autoComplete="new-password"
+                  required
+                  disabled={isLoading}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="confirm-new-password">Confirm new password</Label>
+                <Input
+                  id="confirm-new-password"
+                  type="password"
+                  value={confirmNewPassword}
+                  onChange={(e) => setConfirmNewPassword(e.target.value)}
+                  autoComplete="new-password"
+                  required
+                  disabled={isLoading}
+                />
+              </div>
+              <Button type="submit" className="w-full bg-gradient-ocean hover:opacity-90" disabled={isLoading}>
+                {isLoading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
+                Update password
+              </Button>
+            </form>
+          </div>
+        ) : showMagicLink ? (
           <div className="space-y-4">
             <Button
               type="button"
@@ -344,6 +436,8 @@ const Auth = () => {
           </div>
         ) : (
           <>
+            {GOOGLE_AUTH_ENABLED && (
+              <>
             {/* Google Sign In Button */}
             <Button
               type="button"
@@ -382,6 +476,9 @@ const Auth = () => {
                 <span className="bg-card px-2 text-muted-foreground">Or continue with email</span>
               </div>
             </div>
+
+              </>
+            )}
 
             <Tabs defaultValue="signin" className="w-full">
               <TabsList className="grid w-full grid-cols-2 mb-6">

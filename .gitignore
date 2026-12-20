@@ -29,3 +29,11 @@ venv/
 *.njsproj
 *.sln
 *.sw?
+
+# Environment and local secrets (Vercel and Supabase supply these values)
+.env
+.env.*
+!.env.example
+
+# Supabase CLI state
+supabase/.temp/

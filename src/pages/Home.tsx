@@ -11,23 +11,23 @@ const features = [
   {
     icon: Satellite,
     title: "Satellite Index Comparison",
-    description: "Signed-in users can request cloud-masked Sentinel-2 or Landsat comparisons for an African area when the analysis service is configured. Results are exploratory, not validated LDN or hazard products.",
+    description: "Compare two dates of cloud-masked Sentinel-2 or Landsat imagery for any area up to 50 km². Get measured NDVI, NDWI, NDMI, NBR and NDBI change, mapped over the area, with full scene provenance.",
     label: "DagaWitness",
     href: "/dagawitness",
     accent: "text-cyan-400 bg-cyan-400/10 border-cyan-400/20",
   },
   {
     icon: Search,
-    title: "AI-Assisted Query Framing",
-    description: "Use natural language to frame environmental questions. Responses are model-generated and require independent verification.",
+    title: "AI Environmental Assistant",
+    description: "Ask environmental questions in plain language and get structured context, next steps and data sources to check, plus AI descriptions of field photos.",
     label: "DagaSearch",
     href: "/dagasearch",
     accent: "text-violet-400 bg-violet-400/10 border-violet-400/20",
   },
   {
     icon: CloudRain,
-    title: "Weather Threshold Monitor",
-    description: "Manually refresh Open-Meteo readings and evaluate user-defined thresholds for selected locations.",
+    title: "Early Warning Thresholds",
+    description: "Pull current Open-Meteo weather for key African locations, set your own rainfall, temperature or soil-moisture thresholds, and raise alerts when they are crossed.",
     label: "Early Warning",
     href: "/early-warning",
     accent: "text-emerald-400 bg-emerald-400/10 border-emerald-400/20",
@@ -63,14 +63,14 @@ const Home = () => {
         <div className="relative z-10 mx-auto max-w-4xl px-6 pt-12 text-center">
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 backdrop-blur-sm">
             <Satellite className="h-3.5 w-3.5 text-white/70" />
-            <span className="text-xs font-medium tracking-wide text-white/70">Geospatial intelligence prototype</span>
+            <span className="text-xs font-medium tracking-wide text-white/70">AI + Earth observation for land and climate</span>
           </div>
           <h1 className="mb-6 text-[40px] font-bold leading-[1.05] tracking-tight text-white sm:text-[52px] md:text-[68px]">
             <span className="text-gradient">Geospatial Intelligence</span>
             <br className="hidden sm:block" /> for Africa
           </h1>
           <p className="mx-auto mb-10 max-w-2xl text-base leading-relaxed text-white/65 sm:text-lg md:text-xl">
-            Explore African locations, compare public satellite observations, and frame environmental questions with AI. Satellite analysis requires a configured service; weather checks are manual, and automated alert delivery is not enabled.
+            Turn free, open satellite data into timely, local evidence. Track vegetation, water and land change, flag climate-related risks, and support land degradation neutrality monitoring across Africa.
           </p>
           <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link
@@ -101,7 +101,7 @@ const Home = () => {
           <div className="mb-12 text-center md:mb-16">
             <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-primary">Dagawie Intelligence</p>
             <h2 className="text-3xl font-bold tracking-tight md:text-5xl">
-              Explore. Contextualize. <span className="text-gradient">Validate.</span>
+              Observe. Understand. <span className="text-gradient">Act early.</span>
             </h2>
           </div>
           <div className="grid gap-5 md:grid-cols-3">
@@ -125,14 +125,14 @@ const Home = () => {
       <section id="how-it-works" className="border-y border-border bg-card/50 px-6 py-20 md:py-24">
         <div className="mx-auto max-w-6xl">
           <div className="mb-12 text-center">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-primary">Simple workflow</p>
-            <h2 className="text-3xl font-bold tracking-tight md:text-4xl">A transparent prototype workflow</h2>
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-primary">How it works</p>
+            <h2 className="text-3xl font-bold tracking-tight md:text-4xl">From open data to local evidence</h2>
           </div>
           <div className="grid gap-8 md:grid-cols-3">
             {[
-              ["01", "Choose a location", "Search for a place or select an area on the basemap."],
-              ["02", "Frame a question", "Ask AI for general context; it does not retrieve satellite or environmental observations."],
-              ["03", "Validate evidence", "Refresh available weather readings and verify all interpretations with authoritative sources."],
+              ["01", "Choose an area", "Search for a place or draw an area on the map, anywhere in Africa."],
+              ["02", "Measure change", "Dagawie finds cloud-free Sentinel-2 or Landsat scenes and computes spectral indices for both dates."],
+              ["03", "Interpret and act", "Review the mapped change, ask the AI assistant for context, export a PDF report, and confirm on the ground."],
             ].map(([number, title, description]) => (
               <div key={number} className="relative border-l border-border pl-5">
                 <span className="mb-4 block font-mono text-sm text-primary">{number}</span>
@@ -147,9 +147,9 @@ const Home = () => {
       <section className="px-6 py-20 md:py-28">
         <div className="mx-auto max-w-5xl rounded-3xl border border-white/10 bg-gradient-hero px-6 py-12 text-center shadow-glow sm:px-12 md:py-16">
           <Satellite className="mx-auto mb-5 h-10 w-10 text-white/80" />
-          <h2 className="mb-4 text-3xl font-bold text-white md:text-4xl">Explore the Dagawie Intelligence prototype.</h2>
+          <h2 className="mb-4 text-3xl font-bold text-white md:text-4xl">Environmental intelligence, built for Africa.</h2>
           <p className="mx-auto mb-8 max-w-2xl text-sm leading-relaxed text-white/70 md:text-base">
-            DagaWitness can request cloud-masked Sentinel-2 or Landsat comparisons when its analysis service is configured. The portal does not provide operational alert delivery or validated official LDN indicators.
+            Developed at the University College of Water Science and Engineering (UWSE) with support from Esri Ghana, using free and open Earth observation data. Results support decisions and field validation; they are not official UNCCD/LDN indicators.
           </p>
           <Link to={workspaceLink} className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition-colors hover:bg-cyan-50">
             {user ? "Open your workspace" : "Get started"}
@@ -161,7 +161,7 @@ const Home = () => {
       <footer className="border-t border-border px-6 py-6">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 text-xs text-muted-foreground sm:flex-row">
           <span>Dagawie Intelligence</span>
-          <span>Geospatial intelligence prototype for Africa</span>
+          <span>AI-powered geospatial intelligence for Africa</span>
         </div>
       </footer>
     </div>

@@ -533,6 +533,20 @@ export type Database = {
       }
     }
     Functions: {
+      get_shared_report: {
+        Args: { p_share_id: string }
+        Returns: {
+          created_at: string
+          event_type: string
+          id: string
+          location_name: string
+          report_data: Json
+          report_type: string
+          share_id: string
+          title: string
+          view_count: number
+        }[]
+      }
       increment_shared_report_view: {
         Args: { p_share_id: string }
         Returns: undefined

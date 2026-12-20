@@ -38,10 +38,6 @@ const MapLayerControls = ({
   showLabels,
   onToggleLabels,
 }: MapLayerControlsProps) => {
-  const heatmapLayers = [
-    { value: "none" as const, label: "No data layer connected", icon: X, color: "text-muted-foreground" },
-  ];
-
   const baseMaps = [
     { value: "satellite" as const, label: "Satellite", icon: Satellite, description: "High-res satellite imagery" },
     { value: "aerial" as const, label: "Aerial", icon: Eye, description: "Aerial photography" },
@@ -49,7 +45,6 @@ const MapLayerControls = ({
     { value: "terrain" as const, label: "Terrain", icon: Mountain, description: "Topographic map" },
   ];
 
-  const activeLayer = heatmapLayers.find(l => l.value === activeHeatmapLayer);
   const activeBaseMap = baseMaps.find(m => m.value === baseMap);
 
   return (
@@ -110,33 +105,6 @@ const MapLayerControls = ({
           <span className="hidden sm:inline">Buildings</span>
         </Button>
 
-        {/* Heatmap Layer Dropdown */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="outline"
-              size="sm"
-              className={`gap-1 sm:gap-2 text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3 ${activeLayer?.color || ""}`}
-            >
-              {activeLayer && <activeLayer.icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
-              <span className="hidden sm:inline">{activeLayer?.label}</span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuLabel>Environmental data layers</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            {heatmapLayers.map((layer) => (
-              <DropdownMenuItem
-                key={layer.value}
-                onClick={() => onHeatmapLayerChange(layer.value)}
-                className="flex items-center gap-2"
-              >
-                <layer.icon className={`h-4 w-4 ${layer.color}`} />
-                {layer.label}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
       </div>
     </Card>
   );

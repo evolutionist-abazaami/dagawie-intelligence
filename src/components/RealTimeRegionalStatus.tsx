@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Loader2, MapPin, Thermometer, CloudRain, Droplets, Wind, Activity, Zap, RefreshCw, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
+import SimpleMarkdown from "@/components/SimpleMarkdown";
 
 interface RealTimeRegionalStatusProps {
   regionName?: string;
@@ -26,12 +27,18 @@ const RealTimeRegionalStatus = ({ regionName, lat, lng }: RealTimeRegionalStatus
   const [narrative, setNarrative] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isGeneratingNarrative, setIsGeneratingNarrative] = useState(false);
+  const narratedObservationRef = useRef<string | null>(null);
 
   const generateNarrative = useCallback(async (observation: WeatherObservation) => {
+    // Refresh and the realtime insert can both report the same observation; summarise it once.
+    const observationKey = `${observation.region_name}|${observation.observation_date}`;
+    if (narratedObservationRef.current === observationKey) return;
+    narratedObservationRef.current = observationKey;
     setIsGeneratingNarrative(true);
     try {
       const { data, error } = await supabase.functions.invoke("ai-assistant", {
         body: {
+          stream: false,
           messages: [{
             role: "user",
             content: `Summarize only these latest Open-Meteo weather readings for ${observation.region_name} in plain language. Do not infer a hazard, forecast, trend, or official warning from a single observation. State that context is limited.
@@ -77,7 +84,8 @@ Observation ingested: ${observation.observation_date}`,
       const observation = data as WeatherObservation | null;
       setStatus(observation);
       if (observation) {
-        await generateNarrative(observation);
+        // Show the readings immediately; the AI summary fills in when ready.
+        void generateNarrative(observation);
       } else {
         setNarrative("");
       }
@@ -183,9 +191,11 @@ Observation ingested: ${observation.observation_date}`,
               : <Zap className="mt-0.5 h-4 w-4 shrink-0 text-primary" />}
             <div>
               <p className="mb-1 text-xs font-medium text-primary">AI summary — not a hazard warning</p>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                {isGeneratingNarrative ? "Summarizing the recorded weather values..." : narrative}
-              </p>
+              {isGeneratingNarrative ? (
+                <p className="text-xs leading-relaxed text-muted-foreground">Summarizing the recorded weather values...</p>
+              ) : (
+                <SimpleMarkdown content={narrative} className="text-xs leading-relaxed text-muted-foreground" />
+              )}
             </div>
           </div>
         </Card>

@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { TrendChart } from "@/components/charts/TrendChart";
+import SimpleMarkdown from "@/components/SimpleMarkdown";
 
 type HazardAlert = Database["public"]["Tables"]["hazard_alerts"]["Row"];
 type MonitoringThreshold = Database["public"]["Tables"]["monitoring_thresholds"]["Row"];
@@ -408,8 +409,8 @@ const EarlyWarning = () => {
                             {alert.description && <p className="text-xs text-muted-foreground">{alert.description}</p>}
                             {getAssessment(alert.ai_analysis) && (
                               <div className="mt-2 p-3 rounded-lg bg-muted/50 border border-border">
-                                <p className="text-xs font-medium text-primary mb-1">🤖 AI Risk Assessment</p>
-                                <p className="text-xs text-muted-foreground">{getAssessment(alert.ai_analysis)}</p>
+                                <p className="text-xs font-medium text-primary mb-1">AI context — not an official warning</p>
+                                <SimpleMarkdown content={getAssessment(alert.ai_analysis) ?? ""} className="text-xs text-muted-foreground" />
                               </div>
                             )}
                           </div>

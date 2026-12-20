@@ -125,6 +125,9 @@ serve(async (req) => {
     return jsonResponse(502, { error: "Satellite analysis service returned incomplete results." });
   }
 
+  // Map previews are large base64 images meant for immediate display; store only the measurements.
+  const storedAnalysis = withoutPreviews(analysis);
+
   const { data: savedResult, error: saveError } = await supabase
     .from("analysis_results")
     .insert({
@@ -136,7 +139,7 @@ serve(async (req) => {
       area_analyzed: `${analysis.aoi_area_km2} km²`,
       change_percent: null,
       summary: String(analysis.summary),
-      ai_analysis: analysis,
+      ai_analysis: storedAnalysis,
       coordinates: requestBody.geometry,
     })
     .select("id")
@@ -153,3 +156,15 @@ serve(async (req) => {
     saved_at: new Date().toISOString(),
   });
 });
+
+function withoutPreviews(analysis: Record<string, unknown>): Record<string, unknown> {
+  const copy: Record<string, unknown> = { ...analysis };
+  for (const key of ["baseline", "comparison"]) {
+    const scene = copy[key];
+    if (typeof scene === "object" && scene !== null && !Array.isArray(scene)) {
+      const { preview: _preview, ...rest } = scene as Record<string, unknown>;
+      copy[key] = rest;
+    }
+  }
+  return copy;
+}

@@ -18,6 +18,14 @@ interface MapPolygon {
 }
 
 export type HeatmapLayerType = "none";
+
+export interface MapImageOverlay {
+  /** PNG data URL or image URL. */
+  url: string;
+  /** Corner coordinates as [lng, lat]: top-left, top-right, bottom-right, bottom-left. */
+  coordinates: [number, number][];
+  opacity?: number;
+}
 export type BaseMapType = "satellite" | "aerial" | "streets" | "terrain";
 
 interface MapLibreMapProps {
@@ -36,6 +44,7 @@ interface MapLibreMapProps {
   baseMap?: BaseMapType;
   showBuildings?: boolean;
   showLabels?: boolean;
+  imageOverlay?: MapImageOverlay | null;
 }
 
 const MapLibreMap = ({
@@ -54,6 +63,7 @@ const MapLibreMap = ({
   baseMap = "satellite",
   showBuildings = true,
   showLabels = true,
+  imageOverlay = null,
 }: MapLibreMapProps) => {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<maplibregl.Map | null>(null);
@@ -77,10 +87,10 @@ const MapLibreMap = ({
           },
           "osm-labels": {
             type: "raster",
-            tiles: ["https://a.tile.openstreetmap.org/{z}/{x}/{y}.png"],
+            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"],
             tileSize: 256,
             attribution:
-              '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+              'Labels &copy; Esri',
           },
         },
         layers: [
@@ -98,7 +108,7 @@ const MapLibreMap = ({
             minzoom: 0,
             maxzoom: 19,
             paint: {
-              "raster-opacity": 0.7,
+              "raster-opacity": 1,
             },
           },
         ],
@@ -116,10 +126,10 @@ const MapLibreMap = ({
           },
           "osm-labels": {
             type: "raster",
-            tiles: ["https://a.tile.openstreetmap.org/{z}/{x}/{y}.png"],
+            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"],
             tileSize: 256,
             attribution:
-              '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+              'Labels &copy; Esri',
           },
         },
         layers: [
@@ -137,7 +147,7 @@ const MapLibreMap = ({
             minzoom: 0,
             maxzoom: 19,
             paint: {
-              "raster-opacity": 0.7,
+              "raster-opacity": 1,
             },
           },
         ],
@@ -726,6 +736,42 @@ const MapLibreMap = ({
       console.warn("Error updating selected area:", error);
     }
   }, [selectedArea, mapLoaded]);
+
+  // Measured index preview image draped over the analysis area
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || !mapLoaded) return;
+    const layerId = "index-preview-layer";
+    const sourceId = "index-preview-source";
+
+    try {
+      if (map.getLayer(layerId)) map.removeLayer(layerId);
+      if (map.getSource(sourceId)) map.removeSource(sourceId);
+      if (!imageOverlay || imageOverlay.coordinates.length !== 4) return;
+
+      map.addSource(sourceId, {
+        type: "image",
+        url: imageOverlay.url,
+        coordinates: imageOverlay.coordinates as [
+          [number, number],
+          [number, number],
+          [number, number],
+          [number, number],
+        ],
+      });
+      map.addLayer(
+        {
+          id: layerId,
+          type: "raster",
+          source: sourceId,
+          paint: { "raster-opacity": imageOverlay.opacity ?? 0.85, "raster-resampling": "nearest" },
+        },
+        map.getLayer("polygon-0") ? "polygon-0" : undefined,
+      );
+    } catch (error) {
+      console.error("Error updating index preview overlay:", error);
+    }
+  }, [imageOverlay, mapLoaded]);
 
   // Update polygons
   useEffect(() => {

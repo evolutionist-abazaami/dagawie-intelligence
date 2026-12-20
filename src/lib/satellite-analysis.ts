@@ -53,6 +53,17 @@ export interface SatelliteSceneMetadata {
   assets_used: SatelliteAssetMetadata[];
 }
 
+export interface SatelliteIndexPreview {
+  index: string;
+  /** Transparent PNG data URL of the cloud-masked index values. */
+  image: string;
+  /** [lng, lat] corners: top-left, top-right, bottom-right, bottom-left. */
+  coordinates: [number, number][];
+  display_range: [number, number];
+  /** Colour ramp for low, middle and high values. */
+  colors: [string, string, string];
+}
+
 export interface SatelliteSceneResult {
   scene_id: string;
   catalog: string;
@@ -63,6 +74,8 @@ export interface SatelliteSceneResult {
   item_url: string | null;
   metadata: SatelliteSceneMetadata;
   indices: Record<string, SpectralIndexStatistics>;
+  /** Present on fresh results only; not stored with saved analyses. */
+  preview?: SatelliteIndexPreview | null;
 }
 
 export interface SatelliteAnalysisResult {
