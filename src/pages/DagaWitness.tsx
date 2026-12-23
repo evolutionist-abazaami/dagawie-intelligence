@@ -419,7 +419,7 @@ const DagaWitness = () => {
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="search" className="flex-1 p-4 md:p-6 space-y-4 mt-0 overflow-y-auto">
+          <TabsContent value="search" className="flex-1 p-4 pb-36 md:p-6 md:pb-36 space-y-4 mt-0 overflow-y-auto">
             <div>
               <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
                 <Play className="h-5 w-5 text-primary" />
@@ -660,7 +660,7 @@ const DagaWitness = () => {
             )}
           </TabsContent>
 
-          <TabsContent value="import" className="flex-1 p-4 md:p-6 mt-0 overflow-y-auto">
+          <TabsContent value="import" className="flex-1 p-4 pb-36 md:p-6 md:pb-36 mt-0 overflow-y-auto">
             <div className="space-y-4">
               <h3 className="font-bold text-lg flex items-center gap-2">
                 <FileType className="h-5 w-5 text-primary" />
@@ -688,7 +688,7 @@ const DagaWitness = () => {
             </div>
           </TabsContent>
 
-          <TabsContent value="upload" className="flex-1 p-4 md:p-6 mt-0 overflow-y-auto">
+          <TabsContent value="upload" className="flex-1 p-4 pb-36 md:p-6 md:pb-36 mt-0 overflow-y-auto">
             <div className="mb-4 p-3 bg-primary/5 border border-primary/20 rounded-lg">
               <p className="text-sm text-muted-foreground">
                 <strong className="text-foreground">AI image description</strong> — upload up to three JPG, PNG or WebP

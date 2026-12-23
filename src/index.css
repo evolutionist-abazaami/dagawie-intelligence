@@ -196,9 +196,3 @@
     scroll-behavior: auto !important;
   }
 }
-
-/* Malex Digital Signature: show on public pages only, not in the portal workspace */
-html[data-portal] malex-signature,
-html[data-portal] malex-signature-footer {
-  display: none !important;
-}
