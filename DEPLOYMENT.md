@@ -8,10 +8,17 @@ It will be served at **https://dagawie.uwse.edu.gh**.
 
 Vercel already builds `main` from GitHub, so only DNS and two settings change.
 
-1. **Vercel**: Project `dagawie-intelligence` → Settings → Domains → Add
-   `dagawie.uwse.edu.gh`. Vercel shows the DNS record to create.
-2. **UWSE DNS** (whoever manages the uwse zone): add
-   `dagawie  CNAME  cname.vercel-dns.com.`
+1. **Vercel**: done. `dagawie.uwse.edu.gh` is attached to the project
+   `dagawie-intelligence`.
+2. **UWSE DNS**: `uwse.edu.gh` is served by Hostinger's nameservers
+   (`ns1/ns2.dns-parking.com`). In that DNS zone, add:
+
+   | Type | Name | Target | TTL |
+   |---|---|---|---|
+   | CNAME | `dagawie` | `5f66c83103aa6131.vercel-dns-017.com` | default |
+
+   Delete any existing A, AAAA or CNAME record named `dagawie` first. A
+   wildcard `*` record can stay, because a specific record overrides it.
    Vercel issues the HTTPS certificate once the record resolves, usually
    within minutes.
 3. **Supabase Auth**: Dashboard → Authentication → URL Configuration.
