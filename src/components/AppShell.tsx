@@ -342,6 +342,15 @@ export default function AppShell({ children }: { children: ReactNode }) {
     window.localStorage.setItem(themeStorageKey, theme);
   }, [theme]);
 
+  // Marks the page as the signed-in workspace; index.css hides the
+  // "Built by Lex" signature badge here so it never covers portal controls.
+  useEffect(() => {
+    document.documentElement.dataset.portal = "true";
+    return () => {
+      delete document.documentElement.dataset.portal;
+    };
+  }, []);
+
   const toggleSidebar = () => {
     setCollapsed((value) => {
       const next = !value;

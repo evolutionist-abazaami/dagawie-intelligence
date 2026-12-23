@@ -7,6 +7,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { MalexSignature } from "@/components/MalexSignature";
 
 const AppShell = lazy(() => import("./components/AppShell"));
 const Home = lazy(() => import("./pages/Home"));
@@ -113,6 +114,7 @@ const App = () => (
       <TooltipProvider>
         <Toaster />
         <Sonner />
+        <MalexSignature />
         <BrowserRouter>
           <Suspense fallback={(
             <div className="flex min-h-screen items-center justify-center bg-background">

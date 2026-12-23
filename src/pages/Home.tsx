@@ -296,7 +296,9 @@ function Hero({ user }: { user: User | null }) {
             <span className="block">AI field intelligence</span>
             <span className="block">Early warning, built for Africa</span>
           </p>
-          <div className="pointer-events-auto flex items-center gap-3 md:justify-end">
+          {/* md:pr leaves the bottom-right corner free for the "Built by Lex" signature badge */}
+          <div className="pointer-events-auto flex items-center gap-3 md:justify-end md:pr-[150px]">
+            <span className="label-mono hidden text-white/35 xl:inline">Drag the globe</span>
             <Link
               to={user ? "/dagawitness" : "/auth"}
               className="group inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-[13px] font-semibold text-black transition-colors hover:bg-[#c8f169]"
@@ -304,7 +306,6 @@ function Hero({ user }: { user: User | null }) {
               {user ? "Open the portal" : "Start an analysis"}
               <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
             </Link>
-            <span className="label-mono hidden text-white/35 xl:inline">Drag the globe</span>
           </div>
         </div>
       </div>
