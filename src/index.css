@@ -2,87 +2,101 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
-All colors MUST be HSL.
+/*
+  Dagawie design system.
+  Monochrome ink and paper, with two signals taken from the land itself:
+  chlorophyll (healthy vegetation, primary actions) and laterite (bare red
+  earth, disturbance and warnings). All colors are HSL triplets.
 */
 
 @layer base {
   :root {
-    --background: 210 30% 98%;
-    --foreground: 210 20% 10%;
+    --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, monospace;
+
+    --background: 40 23% 96%;
+    --foreground: 0 0% 7%;
 
     --card: 0 0% 100%;
-    --card-foreground: 210 20% 10%;
+    --card-foreground: 0 0% 7%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 210 20% 10%;
+    --popover-foreground: 0 0% 7%;
 
-    --primary: 200 95% 25%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 150 62% 26%;
+    --primary-foreground: 40 23% 97%;
 
-    --secondary: 160 80% 40%;
+    --secondary: 186 70% 30%;
     --secondary-foreground: 0 0% 100%;
 
-    --muted: 210 30% 95%;
-    --muted-foreground: 210 15% 45%;
+    --muted: 40 12% 91%;
+    --muted-foreground: 0 0% 38%;
 
-    --accent: 165 75% 45%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 40 12% 91%;
+    --accent-foreground: 0 0% 7%;
 
-    --destructive: 0 75% 55%;
-    --destructive-foreground: 210 15% 16%;
+    --destructive: 6 72% 48%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 210 20% 88%;
-    --input: 210 20% 88%;
-    --ring: 200 95% 25%;
+    --border: 40 8% 85%;
+    --input: 40 8% 82%;
+    --ring: 150 62% 26%;
 
-    --radius: 0.85rem;
+    --signal: 150 62% 26%;
+    --water: 186 70% 30%;
+    --laterite: 20 78% 46%;
 
-    --gradient-ocean: linear-gradient(135deg, hsl(200 95% 25%), hsl(190 90% 35%));
-    --gradient-forest: linear-gradient(135deg, hsl(160 80% 40%), hsl(150 70% 50%));
-    --gradient-hero: linear-gradient(135deg, hsl(200 95% 15%), hsl(190 85% 25%), hsl(165 75% 35%));
-    
-    --shadow-glow: 0 0 40px hsla(200, 95%, 45%, 0.15);
-    --shadow-elevated: 0 10px 40px -10px hsla(200, 95%, 25%, 0.2);
-    
-    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --radius: 0.75rem;
+
+    --gradient-ocean: linear-gradient(135deg, hsl(150 62% 24%), hsl(165 60% 30%));
+    --gradient-forest: linear-gradient(135deg, hsl(150 62% 26%), hsl(120 45% 36%));
+    --gradient-hero: linear-gradient(135deg, hsl(0 0% 6%), hsl(150 30% 10%) 60%, hsl(150 45% 16%));
+
+    --shadow-glow: 0 0 0 1px hsl(0 0% 0% / 0.04), 0 18px 50px -24px hsl(150 60% 20% / 0.35);
+    --shadow-elevated: 0 1px 0 hsl(0 0% 100% / 0.6) inset, 0 20px 50px -28px hsl(0 0% 0% / 0.28);
+
+    --transition-smooth: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .dark {
-    --background: 210 30% 8%;
-    --foreground: 210 15% 95%;
+    --background: 0 0% 4%;
+    --foreground: 40 22% 95%;
 
-    --card: 210 25% 12%;
-    --card-foreground: 210 15% 95%;
+    --card: 0 0% 7%;
+    --card-foreground: 40 22% 95%;
 
-    --popover: 210 25% 12%;
-    --popover-foreground: 210 15% 95%;
+    --popover: 0 0% 8%;
+    --popover-foreground: 40 22% 95%;
 
-    --primary: 190 85% 45%;
-    --primary-foreground: 210 30% 8%;
+    --primary: 82 78% 64%;
+    --primary-foreground: 0 0% 5%;
 
-    --secondary: 160 70% 45%;
-    --secondary-foreground: 210 30% 8%;
+    --secondary: 178 55% 52%;
+    --secondary-foreground: 0 0% 5%;
 
-    --muted: 210 25% 15%;
-    --muted-foreground: 210 15% 60%;
+    --muted: 0 0% 11%;
+    --muted-foreground: 40 6% 62%;
 
-    --accent: 165 70% 50%;
-    --accent-foreground: 210 30% 8%;
+    --accent: 0 0% 13%;
+    --accent-foreground: 40 22% 95%;
 
-    --destructive: 0 75% 55%;
-    --destructive-foreground: 210 15% 95%;
+    --destructive: 8 80% 58%;
+    --destructive-foreground: 0 0% 5%;
 
-    --border: 210 20% 18%;
-    --input: 210 20% 18%;
-    --ring: 190 85% 45%;
+    --border: 0 0% 15%;
+    --input: 0 0% 18%;
+    --ring: 82 78% 64%;
 
-    --gradient-ocean: linear-gradient(135deg, hsl(200 85% 35%), hsl(190 80% 45%));
-    --gradient-forest: linear-gradient(135deg, hsl(160 70% 45%), hsl(150 65% 55%));
-    --gradient-hero: linear-gradient(135deg, hsl(200 85% 25%), hsl(190 75% 35%), hsl(165 65% 45%));
-    
-    --shadow-glow: 0 0 40px hsla(190, 85%, 55%, 0.2);
-    --shadow-elevated: 0 10px 40px -10px hsla(190, 85%, 35%, 0.3);
+    --signal: 82 78% 64%;
+    --water: 178 55% 52%;
+    --laterite: 22 86% 60%;
+
+    --gradient-ocean: linear-gradient(135deg, hsl(82 78% 66%), hsl(96 62% 58%));
+    --gradient-forest: linear-gradient(135deg, hsl(140 50% 45%), hsl(82 70% 58%));
+    --gradient-hero: linear-gradient(135deg, hsl(0 0% 6%), hsl(90 20% 9%) 60%, hsl(90 35% 14%));
+
+    --shadow-glow: 0 0 0 1px hsl(0 0% 100% / 0.05), 0 24px 60px -30px hsl(82 78% 50% / 0.35);
+    --shadow-elevated: 0 1px 0 hsl(0 0% 100% / 0.05) inset, 0 24px 60px -30px hsl(0 0% 0% / 0.8);
   }
 }
 
@@ -91,7 +105,94 @@ All colors MUST be HSL.
     @apply border-border;
   }
 
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
     @apply bg-background text-foreground;
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.35);
+  }
+}
+
+@layer components {
+  /* Small uppercase mono label used for eyebrows, indices and metadata. */
+  .label-mono {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.2;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* Gradient-tinted heading text, kept for pages that already use it. */
+  .text-gradient {
+    background: var(--gradient-ocean);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Frosted panel used by the portal chrome. */
+  .glass {
+    background: hsl(var(--card) / 0.72);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    backdrop-filter: blur(16px) saturate(1.4);
+  }
+
+  /* Hairline grid texture for empty states and page headers. */
+  .grid-texture {
+    background-image:
+      linear-gradient(hsl(var(--foreground) / 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--foreground) / 0.045) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+}
+
+@layer utilities {
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Thin, quiet scrollbars across the portal. */
+@supports selector(::-webkit-scrollbar) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--foreground) / 0.14);
+    border: 3px solid transparent;
+    background-clip: padding-box;
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--foreground) / 0.28);
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

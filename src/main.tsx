@@ -1,6 +1,11 @@
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
 import "./index.css";
+
+// Apply the saved theme before the first paint (dark unless the user chose light).
+document.documentElement.classList.toggle("dark", window.localStorage.getItem("dagawie-theme") !== "light");
 
 // Ensure the Dagawie logo is used as the favicon
 const existingFavicon = document.querySelector('link[rel="icon"]');
@@ -22,12 +27,21 @@ function mountError(message: string) {
   root.appendChild(pre);
 }
 
+// Only replace the page when the app never managed to render. A failed
+// request or a stray error after mount is logged, not shown as a blank page.
+function appHasRendered() {
+  const root = document.getElementById("root");
+  return Boolean(root && root.childElementCount > 0);
+}
+
 window.addEventListener("error", (event) => {
-  mountError(`Uncaught error: ${event.error || event.message}`);
+  console.error("Uncaught error:", event.error || event.message);
+  if (!appHasRendered()) mountError(`Uncaught error: ${event.error || event.message}`);
 });
 
 window.addEventListener("unhandledrejection", (event) => {
-  mountError(`Unhandled promise rejection: ${event.reason}`);
+  console.error("Unhandled promise rejection:", event.reason);
+  if (!appHasRendered()) mountError(`Unhandled promise rejection: ${event.reason}`);
 });
 
 createRoot(document.getElementById("root")!).render(<App />);

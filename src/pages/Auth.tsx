@@ -1,13 +1,14 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { lazy, Suspense, useState, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { Satellite, Loader2, ArrowLeft, Mail, KeyRound } from "lucide-react";
+
+const DotGlobe = lazy(() => import("@/components/landing/DotGlobe"));
 
 // Google sign-in needs the Google provider configured in Supabase Auth first.
 const GOOGLE_AUTH_ENABLED = import.meta.env.VITE_ENABLE_GOOGLE_AUTH === "true";
@@ -283,13 +284,50 @@ const Auth = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-background to-primary/5 p-4">
-      <Card className="w-full max-w-md p-8 shadow-elevated">
-        <div className="flex flex-col items-center mb-8">
-          <img src="/dagawie-logo.jpg" alt="Dagawie Intelligence" className="h-16 w-16 mb-4" />
-          <h1 className="text-3xl font-bold text-center mb-2">Welcome to Dagawie Intelligence</h1>
-          <p className="text-muted-foreground text-center">
-            Satellite change analysis, AI-assisted environmental search and early-warning thresholds for Africa
+    <div className="grid min-h-screen bg-background lg:grid-cols-[1.1fr_1fr]">
+      <aside className="relative hidden overflow-hidden bg-black text-[#f5f3ee] lg:flex lg:flex-col lg:justify-between">
+        <div className="absolute inset-0">
+          <Suspense fallback={null}>
+            <DotGlobe className="h-full w-full" hotspots={[{ lat: 5.95, lon: -1.95, label: "Offin River, GH" }]} scale={0.4} />
+          </Suspense>
+        </div>
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-transparent to-black/90" />
+        <Link to="/home" className="relative z-10 m-8 flex w-fit items-center gap-2.5">
+          <img src="/dagawie-logo.jpg" alt="" className="h-7 w-7 rounded-full" />
+          <span className="text-[12px] font-semibold uppercase tracking-[0.02em]">
+            Dagawie<span className="mx-[3px] inline-block h-[5px] w-[5px] -translate-y-[2px] rounded-full bg-[#c8f169]" />Intelligence
+          </span>
+        </Link>
+        <div className="pointer-events-none relative z-10 m-8">
+          <h2 className="text-[clamp(44px,5.4vw,88px)] font-semibold uppercase leading-[0.88] tracking-[-0.035em]">
+            From orbit
+            <br />
+            to evidence
+          </h2>
+          <p className="label-mono mt-6 max-w-sm text-white/55">
+            Satellite change detection, AI field intelligence and early warning, built for Africa.
+          </p>
+        </div>
+      </aside>
+
+      <main className="flex min-h-screen flex-col px-5 py-6 sm:px-10">
+        <div className="flex items-center justify-between">
+          <Link to="/home" className="label-mono inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground">
+            <ArrowLeft className="h-3.5 w-3.5" /> Home
+          </Link>
+          <Link to="/home" className="flex items-center gap-2 lg:hidden">
+            <img src="/dagawie-logo.jpg" alt="" className="h-6 w-6 rounded-full" />
+            <span className="text-[11px] font-semibold uppercase tracking-[0.02em]">Dagawie</span>
+          </Link>
+        </div>
+      <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-10">
+        <div className="mb-8">
+          <p className="label-mono mb-3 text-primary">Portal access</p>
+          <h1 className="text-3xl font-semibold tracking-[-0.025em] sm:text-4xl">
+            {isRecovery ? "Reset your password" : "Welcome to Dagawie"}
+          </h1>
+          <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
+            Sign in or create a free account to run satellite analyses, ask DagaSearch and set early-warning thresholds.
           </p>
         </div>
 
@@ -325,7 +363,7 @@ const Auth = () => {
                   disabled={isLoading}
                 />
               </div>
-              <Button type="submit" className="w-full bg-gradient-ocean hover:opacity-90" disabled={isLoading}>
+              <Button type="submit" className="h-11 w-full" disabled={isLoading}>
                 {isLoading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
                 Update password
               </Button>
@@ -367,7 +405,7 @@ const Auth = () => {
 
               <Button
                 type="submit"
-                className="w-full bg-gradient-ocean hover:opacity-90"
+                className="h-11 w-full"
                 disabled={isLoading}
               >
                 {isLoading ? (
@@ -420,7 +458,7 @@ const Auth = () => {
 
               <Button
                 type="submit"
-                className="w-full bg-gradient-ocean hover:opacity-90"
+                className="h-11 w-full"
                 disabled={isLoading}
               >
                 {isLoading ? (
@@ -481,7 +519,7 @@ const Auth = () => {
             )}
 
             <Tabs defaultValue="signin" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 mb-6">
+              <TabsList className="mb-6 grid h-11 w-full grid-cols-2">
                 <TabsTrigger value="signin">Sign In</TabsTrigger>
                 <TabsTrigger value="signup">Sign Up</TabsTrigger>
               </TabsList>
@@ -516,7 +554,7 @@ const Auth = () => {
 
                   <Button
                     type="submit"
-                    className="w-full bg-gradient-ocean hover:opacity-90"
+                    className="h-11 w-full"
                     disabled={isLoading}
                   >
                     {isLoading ? (
@@ -599,7 +637,7 @@ const Auth = () => {
 
                   <Button
                     type="submit"
-                    className="w-full bg-gradient-ocean hover:opacity-90"
+                    className="h-11 w-full"
                     disabled={isLoading}
                   >
                     {isLoading ? (
@@ -617,11 +655,12 @@ const Auth = () => {
           </>
         )}
 
-        <div className="mt-6 flex items-center gap-2 text-sm text-muted-foreground justify-center">
-          <Satellite className="h-4 w-4" />
-          <span>Track your environmental analyses</span>
-        </div>
-      </Card>
+      </div>
+        <p className="label-mono flex flex-wrap items-center justify-between gap-2 text-[10px] text-muted-foreground/70">
+          <span className="flex items-center gap-1.5"><Satellite className="h-3 w-3" /> Sentinel-2 · Landsat · Open-Meteo</span>
+          <span>UWSE · Ghana</span>
+        </p>
+      </main>
     </div>
   );
 };

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
+  ArrowUpLeft,
   BarChart3,
   Bell,
   ChevronLeft,
@@ -13,7 +14,7 @@ import {
   Shield,
   Sun,
 } from "lucide-react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,74 +26,126 @@ import DemoRecorder from "@/components/DemoRecorder";
 const sidebarStorageKey = "dagawie-sidebar-collapsed";
 const themeStorageKey = "dagawie-theme";
 
+const NAV_ITEMS = [
+  { label: "DagaWitness", hint: "Satellite change", icon: Map, path: "/dagawitness" },
+  { label: "DagaSearch", hint: "AI assistant", icon: Search, path: "/dagasearch" },
+  { label: "Early Warning", hint: "Thresholds & alerts", icon: Shield, path: "/early-warning" },
+  { label: "Reports", hint: "Saved analyses", icon: FileText, path: "/dashboard" },
+  { label: "Analytics", hint: "Usage & trends", icon: BarChart3, path: "/analytics" },
+];
+
+function Wordmark({ compact }: { compact?: boolean }) {
+  return (
+    <Link to="/home" className="flex min-w-0 items-center gap-2.5" title="Dagawie Intelligence">
+      <img src="/dagawie-logo.jpg" alt="Dagawie Intelligence" className="h-7 w-7 flex-shrink-0 rounded-full" />
+      {!compact && (
+        <span className="truncate text-[12px] font-semibold uppercase tracking-[0.02em] text-foreground">
+          Dagawie
+          <span className="mx-[3px] inline-block h-[5px] w-[5px] -translate-y-[2px] rounded-full bg-primary" />
+          Intelligence
+        </span>
+      )}
+    </Link>
+  );
+}
+
 function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const items = [
-    { label: "DagaWitness", icon: Map, path: "/dagawitness" },
-    { label: "DagaSearch", icon: Search, path: "/dagasearch" },
-    { label: "Early Warning", icon: Shield, path: "/early-warning" },
-    { label: "Reports", icon: FileText, path: "/dashboard" },
-    { label: "Analytics", icon: BarChart3, path: "/analytics" },
-  ];
-
   return (
     <aside
       className={cn(
-        "flex h-full flex-shrink-0 flex-col overflow-hidden border-r border-gray-200 bg-white transition-[width] duration-200 dark:border-white/10 dark:bg-[#111923]",
-        collapsed ? "w-[60px]" : "w-[220px] max-md:w-[60px]",
+        "relative flex h-full flex-shrink-0 flex-col overflow-hidden border-r border-border bg-card transition-[width] duration-300 ease-[cubic-bezier(.16,1,.3,1)]",
+        collapsed ? "w-[64px]" : "w-[232px] max-md:w-[64px]",
       )}
     >
-      <div className="flex h-12 flex-shrink-0 items-center gap-2.5 overflow-hidden border-b border-gray-200 px-4 dark:border-white/10 max-md:justify-center max-md:px-2">
-        <img src="/dagawie-logo.jpg" alt="Dagawie Intelligence" className="h-7 w-7 flex-shrink-0 rounded-full" />
-        <span className={cn("whitespace-nowrap text-[14px] font-semibold text-gray-900 dark:text-white", collapsed && "hidden")}>
-          Dagawie Intelligence
+      <div className={cn("flex h-14 flex-shrink-0 items-center border-b border-border px-4", collapsed && "justify-center px-2", "max-md:justify-center max-md:px-2")}>
+        <span className="max-md:hidden">
+          <Wordmark compact={collapsed} />
+        </span>
+        <span className="md:hidden">
+          <Wordmark compact />
         </span>
       </div>
 
-      <nav className="flex-shrink-0 px-2 pt-4">
-        <p className={cn("mb-2 px-2 text-[10px] font-medium uppercase tracking-[0.12em] text-gray-400 dark:text-slate-500", collapsed && "hidden")}>
-          Workspace
-        </p>
-        {items.map(({ label, icon: Icon, path }) => {
-          const active = location.pathname === path;
-          return (
-            <button
-              key={path}
-              type="button"
-              title={label}
-              aria-current={active ? "page" : undefined}
-              onClick={() => navigate(path)}
-              className={cn(
-                "mb-1 flex w-full items-center gap-2.5 rounded-md border px-2.5 py-2 text-[13px] transition-colors max-md:justify-center max-md:px-0",
-                active
-                  ? "border-cyan-500/20 bg-cyan-500/10 text-cyan-700 dark:border-cyan-400/20 dark:bg-cyan-400/10 dark:text-cyan-300"
-                  : "border-transparent text-gray-600 hover:bg-gray-100 hover:text-gray-950 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white",
-              )}
-            >
-              <Icon className="h-4 w-4 flex-shrink-0" />
-              <span className={cn("flex-1 text-left max-md:hidden", collapsed && "hidden")}>{label}</span>
-            </button>
-          );
-        })}
+      <nav className="flex-shrink-0 px-2.5 pt-5" aria-label="Workspace">
+        <p className={cn("label-mono mb-3 px-2 text-muted-foreground/70", collapsed && "hidden", "max-md:hidden")}>Workspace</p>
+        <ul className="space-y-0.5">
+          {NAV_ITEMS.map(({ label, hint, icon: Icon, path }, i) => {
+            const active = location.pathname === path;
+            return (
+              <li key={path}>
+                <button
+                  type="button"
+                  title={label}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => navigate(path)}
+                  className={cn(
+                    "group relative flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left transition-colors max-md:justify-center max-md:px-0",
+                    collapsed && "justify-center px-0",
+                    active ? "bg-foreground/[0.06] text-foreground" : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "absolute left-0 top-1/2 h-5 w-[2px] -translate-y-1/2 rounded-full bg-primary transition-opacity",
+                      active ? "opacity-100" : "opacity-0",
+                    )}
+                    aria-hidden="true"
+                  />
+                  <Icon className={cn("h-4 w-4 flex-shrink-0", active && "text-primary")} />
+                  <span className={cn("min-w-0 flex-1 max-md:hidden", collapsed && "hidden")}>
+                    <span className="block truncate text-[13px] font-medium leading-tight">{label}</span>
+                    <span className="block truncate text-[11px] leading-tight text-muted-foreground/70">{hint}</span>
+                  </span>
+                  <span className={cn("label-mono text-[10px] text-muted-foreground/50 max-md:hidden", collapsed && "hidden", active && "text-primary")}>
+                    0{i + 1}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       </nav>
 
-      <div className={cn("mt-auto border-t border-gray-200 p-3 dark:border-white/10", collapsed && "px-2")}>
+      <div className={cn("mt-auto space-y-2 border-t border-border p-3", collapsed && "px-2")}>
         {!collapsed && (
-          <div className="mb-3 rounded-md bg-gray-50 p-3 dark:bg-white/[0.03] max-md:hidden">
-            <p className="text-[11px] font-medium text-gray-700 dark:text-slate-300">Dagawie Intelligence</p>
-            <p className="mt-1 text-[10px] leading-relaxed text-gray-500 dark:text-slate-500">
-              Satellite change analysis, AI-assisted search and early-warning thresholds
+          <div className="relative overflow-hidden rounded-lg border border-border p-3 max-md:hidden">
+            <div
+              className="pointer-events-none absolute inset-0 opacity-60"
+              style={{ backgroundImage: "radial-gradient(hsl(var(--foreground) / 0.12) 1px, transparent 1px)", backgroundSize: "8px 8px" }}
+              aria-hidden="true"
+            />
+            <p className="label-mono relative flex items-center gap-2 text-[10px] text-muted-foreground">
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary/60" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
+              </span>
+              Open data
+            </p>
+            <p className="relative mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+              Sentinel-2, Landsat and Open-Meteo, analysed on demand.
             </p>
           </div>
         )}
+        <Link
+          to="/home"
+          title="Back to the landing page"
+          className={cn(
+            "flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-[12px] text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground max-md:justify-center max-md:px-0",
+            collapsed && "justify-center px-0",
+          )}
+        >
+          <ArrowUpLeft className="h-3.5 w-3.5 flex-shrink-0" />
+          <span className={cn("max-md:hidden", collapsed && "hidden")}>Landing page</span>
+        </Link>
         <button
           type="button"
           onClick={onToggle}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="flex h-8 w-full items-center justify-center rounded-md text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-slate-500 dark:hover:bg-white/5 dark:hover:text-white"
+          className="flex h-8 w-full items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground max-md:hidden"
         >
           {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
         </button>
@@ -131,6 +184,13 @@ function AccountMenu({
     };
   }, []);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
   const handleSignOut = async () => {
     const { error } = await supabase.auth.signOut();
     if (error) {
@@ -147,14 +207,22 @@ function AccountMenu({
       <button
         type="button"
         onClick={() => navigate("/auth")}
-        className="rounded-md bg-cyan-700 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-cyan-600 dark:bg-cyan-500 dark:text-slate-950 dark:hover:bg-cyan-400"
+        className="rounded-full bg-foreground px-3.5 py-1.5 text-xs font-medium text-background transition-opacity hover:opacity-85"
       >
         Sign in
       </button>
     );
   }
 
-  const initials = (user.email || "DI").slice(0, 2).toUpperCase();
+  const displayName = user.user_metadata?.full_name || user.email?.split("@")[0] || "Dagawie account";
+  const initials = (user.user_metadata?.full_name || user.email || "DI")
+    .split(/[\s@._-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part: string) => part[0])
+    .join("")
+    .toUpperCase();
+
   return (
     <div className="relative">
       <button
@@ -162,41 +230,47 @@ function AccountMenu({
         onClick={() => setOpen((value) => !value)}
         aria-label="Open account menu"
         aria-expanded={open}
-        className="flex h-8 w-8 items-center justify-center rounded-full border border-cyan-500/20 bg-cyan-500/10 text-[11px] font-semibold text-cyan-700 dark:text-cyan-300"
+        className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground ring-offset-background transition-shadow hover:ring-2 hover:ring-primary/40 hover:ring-offset-2"
       >
         {initials}
       </button>
       {open && (
         <>
           <button type="button" className="fixed inset-0 z-40 cursor-default" aria-label="Close account menu" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-10 z-50 w-56 rounded-lg border border-gray-200 bg-white p-2 shadow-xl dark:border-white/10 dark:bg-[#18222e]">
-            <div className="border-b border-gray-100 px-2 pb-2 dark:border-white/10">
-              <p className="truncate text-xs font-medium text-gray-900 dark:text-white">{user.user_metadata?.full_name || "Dagawie account"}</p>
-              <p className="mt-0.5 truncate text-[11px] text-gray-500 dark:text-slate-400">{user.email}</p>
+          <div className="absolute right-0 top-11 z-50 w-64 overflow-hidden rounded-xl border border-border bg-popover shadow-elevated animate-in fade-in-0 zoom-in-95">
+            <div className="border-b border-border p-3">
+              <p className="truncate text-[13px] font-medium text-foreground">{displayName}</p>
+              <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{user.email}</p>
             </div>
-            <div className="flex gap-1 border-b border-gray-100 py-2 dark:border-white/10">
+            <div className="p-2">
+              <p className="label-mono px-1 pb-1.5 pt-1 text-[10px] text-muted-foreground/70">Appearance</p>
+              <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+                {(["light", "dark"] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => onThemeChange(mode)}
+                    aria-pressed={theme === mode}
+                    className={cn(
+                      "flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs capitalize transition-colors",
+                      theme === mode ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {mode === "light" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+                    {mode}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="border-t border-border p-2">
               <button
                 type="button"
-                onClick={() => onThemeChange("light")}
-                className={cn("flex flex-1 items-center justify-center gap-1.5 rounded px-2 py-1.5 text-xs", theme === "light" ? "bg-cyan-50 text-cyan-800 dark:bg-cyan-400/10 dark:text-cyan-300" : "text-gray-500 hover:bg-gray-50 dark:text-slate-400 dark:hover:bg-white/5")}
+                onClick={handleSignOut}
+                className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-xs text-destructive transition-colors hover:bg-destructive/10"
               >
-                <Sun className="h-3.5 w-3.5" /> Light
-              </button>
-              <button
-                type="button"
-                onClick={() => onThemeChange("dark")}
-                className={cn("flex flex-1 items-center justify-center gap-1.5 rounded px-2 py-1.5 text-xs", theme === "dark" ? "bg-cyan-50 text-cyan-800 dark:bg-cyan-400/10 dark:text-cyan-300" : "text-gray-500 hover:bg-gray-50 dark:text-slate-400 dark:hover:bg-white/5")}
-              >
-                <Moon className="h-3.5 w-3.5" /> Dark
+                <LogOut className="h-3.5 w-3.5" /> Sign out
               </button>
             </div>
-            <button
-              type="button"
-              onClick={handleSignOut}
-              className="mt-1 flex w-full items-center gap-2 rounded px-2 py-2 text-left text-xs text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-400/10"
-            >
-              <LogOut className="h-3.5 w-3.5" /> Sign out
-            </button>
           </div>
         </>
       )}
@@ -212,40 +286,41 @@ function TopBar({
   onThemeChange: (theme: "light" | "dark") => void;
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const index = NAV_ITEMS.findIndex((item) => item.path === location.pathname);
+  const current = index >= 0 ? NAV_ITEMS[index] : null;
 
   const handleLocationSelect = (place: { name: string; lat: number; lng: number; bounds?: [[number, number], [number, number]] }) => {
     navigate("/dagawitness", { state: { selectedLocation: place } });
   };
 
+  const iconButton =
+    "flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground";
+
   return (
-    <header className="flex h-12 flex-shrink-0 items-center gap-3 border-b border-gray-200 bg-white px-4 dark:border-white/10 dark:bg-[#111923]">
-      <div className="min-w-0 max-w-[560px] flex-1">
+    <header className="glass relative z-30 flex h-14 flex-shrink-0 items-center gap-4 border-b border-border px-4 md:px-5">
+      {current && (
+        <div className="hidden min-w-0 flex-shrink-0 items-baseline gap-2 lg:flex">
+          <span className="label-mono text-[10px] text-primary">0{index + 1}</span>
+          <span className="text-[14px] font-semibold tracking-[-0.01em] text-foreground">{current.label}</span>
+          <span className="label-mono hidden text-[10px] text-muted-foreground/70 xl:inline">/ {current.hint}</span>
+        </div>
+      )}
+      <div className="min-w-0 max-w-[520px] flex-1 lg:mx-auto">
         <LocationSearch
           onLocationSelect={handleLocationSelect}
           placeholder="Search countries, regions, towns, or basins..."
           className="w-full"
         />
       </div>
-      <div className="ml-auto flex flex-shrink-0 items-center gap-1">
-        <button
-          type="button"
-          onClick={() => navigate("/early-warning")}
-          aria-label="Early warning alerts"
-          title="Early warning alerts"
-          className="flex h-8 w-8 items-center justify-center rounded-md text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white"
-        >
+      <div className="ml-auto flex flex-shrink-0 items-center gap-1 lg:ml-0">
+        <button type="button" onClick={() => navigate("/early-warning")} aria-label="Early warning alerts" title="Early warning alerts" className={iconButton}>
           <Bell className="h-4 w-4" />
         </button>
-        <button
-          type="button"
-          onClick={() => navigate("/dagasearch")}
-          aria-label="Open DagaSearch"
-          title="Open DagaSearch"
-          className="flex h-8 w-8 items-center justify-center rounded-md text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white"
-        >
+        <button type="button" onClick={() => navigate("/dagasearch")} aria-label="Open DagaSearch" title="Open DagaSearch" className={iconButton}>
           <MessageCircle className="h-4 w-4" />
         </button>
-        <span className="mx-1 h-5 w-px bg-gray-200 dark:bg-white/10" />
+        <span className="mx-1.5 h-5 w-px bg-border" />
         <AccountMenu theme={theme} onThemeChange={onThemeChange} />
       </div>
     </header>
@@ -276,7 +351,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 text-gray-900 dark:bg-[#0b1118] dark:text-slate-100">
+    <div className="flex h-screen overflow-hidden bg-background text-foreground">
       <Sidebar collapsed={collapsed} onToggle={toggleSidebar} />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar theme={theme} onThemeChange={setTheme} />

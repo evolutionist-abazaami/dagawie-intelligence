@@ -8,10 +8,7 @@ import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
-const Navigation = lazy(() => import("./components/Navigation"));
 const AppShell = lazy(() => import("./components/AppShell"));
-const AIAssistant = lazy(() => import("./components/AIAssistant"));
-const DemoRecorder = lazy(() => import("./components/DemoRecorder"));
 const Home = lazy(() => import("./pages/Home"));
 const DagaWitness = lazy(() => import("./pages/DagaWitness"));
 const DagaSearch = lazy(() => import("./pages/DagaSearch"));
@@ -88,8 +85,8 @@ function RootRoute() {
 
   if (status === "loading") {
     return (
-      <div className="flex h-screen items-center justify-center bg-background">
-        <Loader2 className="h-7 w-7 animate-spin text-primary" />
+      <div className="flex h-screen items-center justify-center bg-black">
+        <Loader2 className="h-6 w-6 animate-spin text-[#c8f169]" />
       </div>
     );
   }
@@ -107,16 +104,7 @@ function RootRoute() {
     return <AppShell><DagaWitness /></AppShell>;
   }
 
-  return (
-    <div className="min-h-screen bg-background">
-      <Navigation />
-      <main>
-        <Home />
-      </main>
-      <AIAssistant />
-      <DemoRecorder />
-    </div>
-  );
+  return <Home />;
 }
 
 const App = () => (
@@ -134,6 +122,7 @@ const App = () => (
             <Routes>
               <Route path="/shared/:shareId" element={<SharedReport />} />
               <Route path="/" element={<RootRoute />} />
+              <Route path="/home" element={<Home />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/dagawitness" element={<AppShell><DagaWitness /></AppShell>} />
               <Route path="/dagasearch" element={<AppShell><DagaSearch /></AppShell>} />

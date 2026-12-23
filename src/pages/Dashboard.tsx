@@ -122,7 +122,7 @@ const Dashboard = () => {
         {/* Header */}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-2xl md:text-4xl font-bold bg-gradient-ocean bg-clip-text text-transparent">
+            <h1 className="text-2xl md:text-4xl font-semibold tracking-[-0.025em] text-foreground">
               Analysis Dashboard
             </h1>
             <p className="text-muted-foreground mt-1 md:mt-2 text-sm md:text-base">
@@ -172,7 +172,7 @@ const Dashboard = () => {
           <Card className="p-6">
             <div className="flex items-center gap-3">
               <div className="p-3 rounded-lg bg-accent/10">
-                <FileText className="h-6 w-6 text-accent" />
+                <FileText className="h-6 w-6 text-laterite" />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Total Records</p>

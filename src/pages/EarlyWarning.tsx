@@ -117,7 +117,8 @@ const EarlyWarning = () => {
         (payload) => {
           const newAlert = payload.new as HazardAlert & { user_id: string };
           if (newAlert.user_id === user.id) {
-            setAlerts((prev) => [newAlert, ...prev]);
+            // The list may already hold this alert from the reload after an evaluation.
+            setAlerts((prev) => (prev.some((a) => a.id === newAlert.id) ? prev : [newAlert, ...prev]));
             toast.warning(`⚠️ New ${newAlert.hazard_type} alert: ${newAlert.region_name}`, {
               duration: 8000,
             });
@@ -277,7 +278,7 @@ const EarlyWarning = () => {
         {/* Header */}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-2xl md:text-4xl font-bold bg-gradient-ocean bg-clip-text text-transparent flex items-center gap-3">
+            <h1 className="text-2xl md:text-4xl font-semibold tracking-[-0.025em] text-foreground flex items-center gap-3">
               <Shield className="h-8 w-8 text-primary" />
               Weather Threshold Monitor
             </h1>

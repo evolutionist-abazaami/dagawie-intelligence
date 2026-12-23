@@ -119,7 +119,7 @@ const Analytics = () => {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl md:text-4xl font-bold bg-gradient-ocean bg-clip-text text-transparent">
+            <h1 className="text-2xl md:text-4xl font-semibold tracking-[-0.025em] text-foreground">
               Analytics Dashboard
             </h1>
             <p className="text-muted-foreground mt-1 md:mt-2 text-sm md:text-base">
@@ -169,7 +169,7 @@ const Analytics = () => {
           <Card className="p-4 md:p-6">
             <div className="flex items-center gap-3 md:gap-4">
               <div className="h-10 w-10 md:h-12 md:w-12 rounded-full bg-accent/10 flex items-center justify-center flex-shrink-0">
-                <PieChart className="h-5 w-5 md:h-6 md:w-6 text-accent" />
+                <PieChart className="h-5 w-5 md:h-6 md:w-6 text-laterite" />
               </div>
               <div>
                 <p className="text-xs md:text-sm text-muted-foreground">Avg Change</p>
