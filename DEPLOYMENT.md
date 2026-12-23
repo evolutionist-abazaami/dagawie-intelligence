@@ -44,19 +44,29 @@ Vercel already builds `main` from GitHub, so only DNS and two settings change.
 
 ## Satellite analysis service
 
-DagaWitness calls the Supabase function `analyze-satellite`, which forwards to
-the service set in the Supabase secret `DAGAWIE_ANALYSIS_SERVICE_URL`. Today
-that is a GitHub Codespace that **shuts down after 4 hours idle**. While it is
-down, satellite comparisons fail; the rest of the portal keeps working. Wake it
-before a demo with:
+DagaWitness calls the Supabase function `analyze-satellite`, which forwards each
+request to the satellite service. The service runs on Vercel as the project
+**`dagawie-satellite-api`** (https://dagawie-satellite-api.vercel.app). It is
+deployed from the `dagawie-satellite-api` GitHub repository; a push to `main`
+redeploys it. On the free Hobby plan it starts in about a second when idle and
+never sleeps. A 49 km² comparison takes about 9 s.
 
-```
-powershell -ExecutionPolicy Bypass -File services/satellite-api/start-satellite-service.ps1
-```
+Supabase function secrets that control it:
 
-For an always-on public deployment, run `services/satellite-api` (it ships a
-Dockerfile) on a server that stays up, such as a UWSE machine, and point
-`DAGAWIE_ANALYSIS_SERVICE_URL` at it.
+| Secret | Value |
+|---|---|
+| `DAGAWIE_ANALYSIS_SERVICE_URL` | `https://dagawie-satellite-api.vercel.app,https://literate-goldfish-q7g7q9xqq6r29wvg-8080.app.github.dev`. Services are tried in order; the GitHub Codespace is a backup, used only if Vercel is unreachable or errors. |
+| `DAGAWIE_ANALYSIS_SERVICE_KEY` | The shared key. It must equal `DAGAWIE_ANALYSIS_API_KEY` in the Vercel project's environment variables. |
+| `DAGAWIE_DAILY_ANALYSIS_LIMIT` | Optional. Successful analyses each user may run in 24 hours (default 20; `0` turns the limit off). |
+
+**Free allowance.** Vercel Hobby includes 4 CPU-hours of function time a month.
+If that runs out, Vercel pauses functions for 30 days. Check usage in the Vercel
+dashboard under the project's Usage tab, and lower the daily limit if it climbs.
+
+The Codespace backup still sleeps after 4 hours idle. To wake it, run
+`powershell -ExecutionPolicy Bypass -File services/satellite-api/start-satellite-service.ps1`.
+The service also ships a Dockerfile, so it can run on a UWSE server later; add
+that server's URL to the list above.
 
 ## Team photos
 

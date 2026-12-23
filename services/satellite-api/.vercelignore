@@ -1,0 +1,8 @@
+.devcontainer
+tests
+requirements-dev.txt
+start-satellite-service.ps1
+Dockerfile
+__pycache__
+*.pyc
+.env

@@ -7,6 +7,13 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+const DEFAULT_DAILY_LIMIT = 20;
+// Supabase stops a function after 150 s; leave room to save the result.
+const TOTAL_SERVICE_BUDGET_MS = 130_000;
+const MIN_ATTEMPT_MS = 15_000;
+// An attempt with a backup after it gets at most this long, so the backup still has time.
+const ATTEMPT_WITH_BACKUP_MS = 95_000;
+
 function jsonResponse(status: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), {
     status,
@@ -51,45 +58,85 @@ serve(async (req) => {
     return jsonResponse(400, { error: "Request body must be valid JSON." });
   }
 
-  const serviceUrl = Deno.env.get("DAGAWIE_ANALYSIS_SERVICE_URL")?.replace(/\/+$/, "");
+  // Keep usage inside the free hosting allowance: cap successful analyses per user per day.
+  const dailyLimit = Number(Deno.env.get("DAGAWIE_DAILY_ANALYSIS_LIMIT") ?? DEFAULT_DAILY_LIMIT);
+  if (Number.isFinite(dailyLimit) && dailyLimit > 0) {
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const { count, error: countError } = await supabase
+      .from("analysis_results")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", data.user.id)
+      .eq("event_type", "satellite_index_comparison")
+      .gte("created_at", since);
+    if (countError) {
+      console.error("Could not check the daily analysis limit:", countError);
+    } else if ((count ?? 0) >= dailyLimit) {
+      return jsonResponse(429, {
+        error: `You have reached today's limit of ${dailyLimit} satellite analyses. Please try again tomorrow.`,
+      });
+    }
+  }
+
+  // DAGAWIE_ANALYSIS_SERVICE_URL may list several services, comma-separated, in order of
+  // preference. A later one is tried only if an earlier one is unreachable or fails on its side.
+  const serviceUrls = (Deno.env.get("DAGAWIE_ANALYSIS_SERVICE_URL") ?? "")
+    .split(",")
+    .map((url) => url.trim().replace(/\/+$/, ""))
+    .filter((url) => {
+      try {
+        return new URL(url).protocol === "https:";
+      } catch {
+        return false;
+      }
+    });
   const serviceKey = Deno.env.get("DAGAWIE_ANALYSIS_SERVICE_KEY");
-  if (!serviceUrl || !serviceKey) {
-    console.error("Satellite analysis service configuration is missing");
-    return jsonResponse(503, { error: "Satellite analysis service is not configured." });
-  }
-  let parsedServiceUrl: URL;
-  try {
-    parsedServiceUrl = new URL(serviceUrl);
-  } catch {
-    console.error("Satellite analysis service URL is invalid");
-    return jsonResponse(503, { error: "Satellite analysis service is not configured." });
-  }
-  if (parsedServiceUrl.protocol !== "https:") {
-    console.error("Satellite analysis service URL must use HTTPS");
+  if (serviceUrls.length === 0 || !serviceKey) {
+    console.error("Satellite analysis service configuration is missing or not HTTPS");
     return jsonResponse(503, { error: "Satellite analysis service is not configured." });
   }
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 105_000);
-  let analysisResponse: Response;
-  try {
-    analysisResponse = await fetch(`${serviceUrl}/v1/analyze`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-dagawie-analysis-key": serviceKey,
-      },
-      body: JSON.stringify(requestBody),
-      signal: controller.signal,
-    });
-  } catch (fetchError) {
-    if (fetchError instanceof DOMException && fetchError.name === "AbortError") {
-      return jsonResponse(504, { error: "Satellite analysis exceeded the request time limit. Try a smaller area." });
+  const deadline = Date.now() + TOTAL_SERVICE_BUDGET_MS;
+  let analysisResponse: Response | null = null;
+  let lastFailure: "timeout" | "unreachable" | null = null;
+  for (const [index, serviceUrl] of serviceUrls.entries()) {
+    const remaining = deadline - Date.now();
+    if (remaining < MIN_ATTEMPT_MS) break;
+    const controller = new AbortController();
+    const hasBackup = index < serviceUrls.length - 1;
+    const timeout = setTimeout(() => controller.abort(), hasBackup ? Math.min(remaining, ATTEMPT_WITH_BACKUP_MS) : remaining);
+    try {
+      const response = await fetch(`${serviceUrl}/v1/analyze`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-dagawie-analysis-key": serviceKey,
+        },
+        body: JSON.stringify(requestBody),
+        signal: controller.signal,
+      });
+      const isJson = response.headers.get("content-type")?.includes("application/json") ?? false;
+      // A sleeping or broken service answers with an HTML page or a 5xx: move on to the next one.
+      if ((response.status >= 500 || !isJson) && hasBackup) {
+        console.error(`Satellite service ${index + 1} failed with status ${response.status}; trying the next one`);
+        await response.body?.cancel();
+        lastFailure = "unreachable";
+        continue;
+      }
+      analysisResponse = response;
+      break;
+    } catch (fetchError) {
+      const timedOut = fetchError instanceof DOMException && fetchError.name === "AbortError";
+      console.error(`Satellite service ${index + 1} ${timedOut ? "timed out" : "was unreachable"}:`, fetchError);
+      lastFailure = timedOut ? "timeout" : "unreachable";
+    } finally {
+      clearTimeout(timeout);
     }
-    console.error("Satellite analysis service request failed:", fetchError);
-    return jsonResponse(502, { error: "Could not reach the satellite analysis service." });
-  } finally {
-    clearTimeout(timeout);
+  }
+
+  if (!analysisResponse) {
+    return lastFailure === "timeout"
+      ? jsonResponse(504, { error: "Satellite analysis exceeded the request time limit. Try a smaller area." })
+      : jsonResponse(502, { error: "Could not reach the satellite analysis service." });
   }
 
   let analysis: Record<string, unknown>;

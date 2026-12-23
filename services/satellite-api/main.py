@@ -2,6 +2,30 @@ import base64
 import hmac
 import os
 import re
+
+# Serverless hosts such as Vercel run Amazon Linux with a read-only file
+# system. GDAL's bundled curl looks for Debian's CA bundle, and PROJ wants a
+# writable user directory, so point both at paths that exist there. On the
+# Codespace or in Docker these defaults are already right and nothing changes.
+if not os.path.exists("/etc/ssl/certs/ca-certificates.crt"):
+    for _bundle in ("/etc/pki/tls/certs/ca-bundle.crt", "/etc/ssl/cert.pem"):
+        if os.path.exists(_bundle):
+            os.environ.setdefault("CURL_CA_BUNDLE", _bundle)
+            break
+if os.environ.get("VERCEL"):
+    os.environ.setdefault("PROJ_USER_WRITABLE_DIRECTORY", "/tmp/proj")
+    os.environ.setdefault("XDG_CACHE_HOME", "/tmp")
+
+# rasterio's GDAL needs libexpat, which Vercel's runtime image lacks. Load the
+# vendored copy before rasterio is imported, only if the system has none.
+try:
+    import ctypes
+
+    ctypes.CDLL("libexpat.so.1")
+except OSError:
+    _expat = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vendor", "lib", "libexpat.so.1")
+    if os.path.exists(_expat):
+        ctypes.CDLL(_expat, mode=ctypes.RTLD_GLOBAL)
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Literal
