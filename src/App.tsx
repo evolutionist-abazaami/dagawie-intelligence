@@ -19,6 +19,7 @@ const Auth = lazy(() => import("./pages/Auth"));
 const EarlyWarning = lazy(() => import("./pages/EarlyWarning"));
 const SharedReport = lazy(() => import("./pages/SharedReport"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+const Methods = lazy(() => import("./pages/Methods"));
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { error?: Error }> {
   constructor(props: { children: ReactNode }) {
@@ -126,6 +127,7 @@ const App = () => (
               <Route path="/" element={<RootRoute />} />
               <Route path="/home" element={<Home />} />
               <Route path="/auth" element={<Auth />} />
+              <Route path="/methods" element={<Methods />} />
               <Route path="/dagawitness" element={<AppShell><DagaWitness /></AppShell>} />
               <Route path="/dagasearch" element={<AppShell><DagaSearch /></AppShell>} />
               <Route path="/dashboard" element={<AppShell><Dashboard /></AppShell>} />

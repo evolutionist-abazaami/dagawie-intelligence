@@ -31,23 +31,20 @@ const HOTSPOTS = [
 ];
 
 const SOURCES = [
-  "Sentinel-2 L2A",
-  "Landsat Collection 2",
-  "Earth Search STAC",
+  "ESA Copernicus",
+  "NASA / USGS Landsat",
   "Microsoft Planetary Computer",
+  "Earth Search",
   "Open-Meteo",
-  "Google Gemini",
-  "MapLibre GL",
   "OpenStreetMap",
-  "Esri World Imagery",
 ];
 
 const PRODUCTS = [
   {
     name: "DagaWitness",
-    meta: ["Sentinel-2 · Landsat", "Two dates", "Up to 50 km²"],
+    meta: ["Multi-source imagery", "Two dates", "Up to 50 km²"],
     title: "See what changed, and where.",
-    body: "Draw an area anywhere in Africa and pick two dates. Dagawie finds cloud-masked scenes, computes five spectral indices for each, and maps the difference over your area with full scene provenance.",
+    body: "Draw an area anywhere in Africa and pick two dates. Dagawie finds cloud-masked scenes, computes a growing set of spectral indices for each, and maps the difference over your area with full scene provenance.",
     href: "/dagawitness",
     cta: "Open DagaWitness",
   },
@@ -77,26 +74,20 @@ const PRODUCTS = [
   },
 ];
 
-const INDICES = [
-  ["NDVI", "Vegetation vigour", "(NIR − Red) / (NIR + Red)"],
-  ["NDWI", "Surface water", "(Green − NIR) / (Green + NIR)"],
-  ["NDMI", "Vegetation moisture", "(NIR − SWIR1) / (NIR + SWIR1)"],
-  ["NBR", "Burn severity", "(NIR − SWIR2) / (NIR + SWIR2)"],
-  ["NDBI", "Built-up land", "(SWIR1 − NIR) / (SWIR1 + NIR)"],
-];
-
 const TEAM = [
   {
     name: "Prof. Amos T. Kabo-Bah",
     role: "Principal Investigator",
     photo: "/team/amos-kabo-bah.jpg",
-    bio: "Leads the research behind Dagawie. He sets the questions the platform exists to answer and the standard of evidence it holds itself to.",
+    country: "Ghana",
+    linkedin: "https://www.linkedin.com/in/amostkabobah/",
   },
   {
     name: "Malex Abazaami",
     role: "Technical Lead",
     photo: "/team/malex-abazaami.jpg",
-    bio: "Builds the platform end to end: the satellite analysis service, the AI integrations, and the portal you sign in to.",
+    country: "Ghana",
+    linkedin: "https://www.linkedin.com/in/abazaami-malex-ayitinya/",
   },
 ];
 
@@ -349,7 +340,7 @@ function Sources() {
   return (
     <section aria-labelledby="sources-label" className="border-y border-white/10 py-8 md:py-10">
       <h2 id="sources-label" className="label-mono mb-6 px-5 text-white/40 md:px-8">
-        Built on open data and open tools
+        Built on open satellite and Earth data
       </h2>
       <Marquee items={SOURCES} className="label-mono text-[13px] text-white/70 md:text-[15px]" />
     </section>
@@ -426,7 +417,7 @@ function Platform() {
 function Method() {
   const steps = [
     ["Choose an area", "Search for a place or draw a polygon on the map, anywhere on the continent."],
-    ["Measure change", "Cloud-masked Sentinel-2 or Landsat scenes are found for both dates and five indices computed for each."],
+    ["Measure change", "Cloud-masked satellite scenes are found for both dates and spectral indices computed for each."],
     ["Interpret and act", "Read the mapped change, ask the assistant for context, export a report, then confirm on the ground."],
   ];
   return (
@@ -452,27 +443,10 @@ function Method() {
         ))}
       </div>
 
-      <div className="mt-24 md:mt-32">
-        <div className="mb-6 flex items-baseline justify-between">
-          <h3 className="label-mono text-white/40">Spectral indices, computed per pixel</h3>
-          <span className="label-mono hidden text-white/30 sm:block">10 m Sentinel-2 · 30 m Landsat</span>
-        </div>
-        <div className="border-t border-white/15">
-          {INDICES.map(([code, name, formula], i) => (
-            <Reveal
-              key={code}
-              delay={i * 60}
-              className="group grid grid-cols-[64px_1fr] items-baseline gap-x-6 gap-y-1 border-b border-white/10 py-5 transition-colors hover:bg-white/[0.03] md:grid-cols-[120px_1fr_1fr] md:py-7"
-            >
-              <span className="label-mono text-white/35">0{i + 1}</span>
-              <span className="text-[clamp(28px,3.4vw,52px)] font-semibold leading-none tracking-[-0.03em] text-white transition-colors group-hover:text-[#c8f169]">
-                {code} <span className="ml-2 align-middle text-base font-normal tracking-normal text-white/50 md:text-lg">{name}</span>
-              </span>
-              <span className="col-start-2 font-mono text-[13px] text-white/45 md:col-start-auto md:text-right md:text-sm">{formula}</span>
-            </Reveal>
-          ))}
-        </div>
-      </div>
+      <p className="label-mono mt-10 text-white/40">
+        Indices and imagery sources currently in use are listed under{" "}
+        <Link to="/methods" className="text-white/70 underline underline-offset-4 hover:text-[#c8f169]">Data and methods</Link>.
+      </p>
     </section>
   );
 }
@@ -570,10 +544,20 @@ function Team() {
               <div>
                 <h3 className="text-2xl font-semibold tracking-[-0.02em] text-white md:text-3xl">{member.name}</h3>
                 <p className="label-mono mt-2 text-[#c8f169]">{member.role}</p>
+                <p className="label-mono mt-2 text-white/45">{member.country}</p>
               </div>
-              <span className="label-mono text-white/35">0{i + 1}</span>
+              <a
+                href={member.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${member.name} on LinkedIn`}
+                className="flex h-10 w-10 shrink-0 items-center justify-center border border-white/15 text-white/60 transition-colors hover:border-[#c8f169] hover:text-[#c8f169]"
+              >
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-4 w-4">
+                  <path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z" />
+                </svg>
+              </a>
             </div>
-            <p className="mt-4 max-w-md text-[15px] leading-relaxed text-white/55">{member.bio}</p>
           </Reveal>
         ))}
       </ul>
@@ -621,6 +605,7 @@ function Footer() {
           <span className="block text-white/30">Account</span>
           <Link to="/auth" className="block py-1 hover:text-white">Sign in</Link>
           <Link to="/dashboard" className="block py-1 hover:text-white">Reports</Link>
+          <Link to="/methods" className="block py-1 hover:text-white">Data and methods</Link>
         </p>
         <p className="label-mono">
           <span className="block text-white/30">Home</span>
