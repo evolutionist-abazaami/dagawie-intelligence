@@ -88,13 +88,13 @@ const INDICES = [
 const TEAM = [
   {
     name: "Prof. Amos T. Kabo-Bah",
-    role: "Philosopher",
+    role: "Principal Investigator",
     photo: "/team/amos-kabo-bah.jpg",
-    bio: "The thinking behind Dagawie. He sets the questions the platform exists to answer and the standard of evidence it holds itself to.",
+    bio: "Leads the research behind Dagawie. He sets the questions the platform exists to answer and the standard of evidence it holds itself to.",
   },
   {
     name: "Malex Abazaami",
-    role: "Engineering Lead",
+    role: "Technical Lead",
     photo: "/team/malex-abazaami.jpg",
     bio: "Builds the platform end to end: the satellite analysis service, the AI integrations, and the portal you sign in to.",
   },
